@@ -105,7 +105,9 @@ function draw() {
   $('#wall-summary').textContent = pool.status > 1
     ? 'Closed to new loans: a liquidation used some of the buyers’ cash. It opens again when they are replaced.'
     : `${fmt(num(quote.units_covered))} of the ${fmt(target)} bonds this pool may hold have a buyer, at ${price(num(quote.committed_price))} on average.`;
-  drawTrack(marketPrice, poolPrice);
+  dispatchEvent(new CustomEvent('standby', {
+    detail: { market: marketPrice, promised: num(quote.committed_price), covered: num(quote.units_covered) / target },
+  }));
   drawBuyers(book, target, Number(terms.notice_secs));
 
   const spiked = marketPrice > 20;
@@ -119,20 +121,6 @@ function draw() {
     `Earn ${terms.fee_bps / 100}% a year on the cash you lock. Leaving takes ${minutes(notice)} of notice here; ` +
     'a real pool would ask for a week. If a loan fails, your cash buys bonds at your price.';
   drawMine(notice);
-}
-
-/** Where a price sits on the track, in percent. Logarithmic: $0.50 to $200. */
-const along = (p) => Math.min(100, Math.max(0, 100 * Math.log(p / 0.5) / Math.log(400)));
-for (const p of [1, 10, 100]) {
-  const tick = el('span', {}, `$${p}`);
-  tick.style.left = `${along(p)}%`;
-  $('#ticks').append(tick);
-}
-function drawTrack(marketPrice, poolPrice) {
-  const [m, p] = [along(marketPrice), along(poolPrice)];
-  $('#pin-market').style.transform = `translateX(${m}%)`;
-  $('#pin-pool').style.transform = `translateX(${p}%)`;
-  $('#stretch').style.transform = `translateX(${Math.min(m, p)}%) scaleX(${Math.abs(m - p) / 100})`;
 }
 
 /** One row per promise, best price first. Each bar starts where the one above it ends. */
@@ -186,7 +174,7 @@ function drawMine(notice) {
           : ['Free to leave', 'Take cash back', 'withdraw', 'Your cash is back in your wallet.'];
     return el('div', { class: 'promise' },
       el('p', {}, el('b', {}, `${fmt(num(c.units))} bonds at ${price(num(c.price))}`), el('span', {}, status)),
-      el('button', { class: 'button quiet', onclick: (e) => maker(e, method, { id: c.id }, done) }, label));
+      el('button', { class: 'button plain', onclick: (e) => maker(e, method, { id: c.id }, done) }, label));
   });
   const { owed } = state;
   if (owed && (owed.quote > 0n || owed.asset > 0n)) {
@@ -196,7 +184,7 @@ function drawMine(notice) {
     ].filter(Boolean);
     promises.push(el('div', { class: 'promise' },
       el('p', {}, el('b', {}, things.join(' and ')), el('span', {}, 'Yours to collect')),
-      el('button', { class: 'button quiet', onclick: (e) => maker(e, 'claim', { maker: me() }, 'Collected.') }, 'Collect')));
+      el('button', { class: 'button plain', onclick: (e) => maker(e, 'claim', { maker: me() }, 'Collected.') }, 'Collect')));
   }
   $('#mine').replaceChildren(...promises);
 }
@@ -300,7 +288,7 @@ $('#commit').addEventListener('submit', (event) => {
     const [n, p] = [Number($('#units').value), Number($('#price').value)];
     await mint(who, usdc, units(n * p + 1));
     const { hash } = await send(standby, who, 'commit', { maker: who.publicKey(), units: units(n), price: units(p) });
-    show(outcome, 'good', 'You are standing by. Your row is the white one. ', txLink(hash));
+    show(outcome, 'good', 'You are standing by. Your row is marked below. ', txLink(hash));
   });
 });
 

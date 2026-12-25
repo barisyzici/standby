@@ -1,41 +1,40 @@
 // The introduction, and moving between it and the app. The app and the Stellar SDK load separately,
 // so that this page is light.
-import '@fontsource-variable/geist';
+import '@fontsource-variable/archivo/wdth.css';
 import deployment from '../deployments/testnet.json';
-import { book } from './book.js';
-import { field } from './field.js';
+import { createScene } from './scene.js';
 
 const $ = (selector) => document.querySelector(selector);
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-field($('#field'), { still });
+// ---- The picture: scrolling through the introduction changes what happens in it ----
 
-// ---- How it works: the picture follows the text being read ----
-
-const PROMISED = 0.976; // what the three buyers in the picture would pay on average
-const SCENES = {
-  lock: { showMarket: false },
-  price: { market: 106, level: PROMISED, labels: { market: 'Market $106', level: 'Pool lends on $0.976' } },
-  leave: { market: 1, level: 0.93, leaving: true, labels: { market: 'Market $1.00', level: 'Pool lends on less each day' } },
-  settle: { market: 0.86, spent: 5, labels: { market: 'Market $0.86' } },
-};
-const picture = book($('#book'), { still });
-const steps = [...document.querySelectorAll('[data-step]')];
-function choose(step) {
-  if (step.classList.contains('now')) return;
-  for (const s of steps) s.classList.toggle('now', s === step);
-  picture.set(SCENES[step.dataset.step]);
+let picture;
+try {
+  picture = createScene($('#picture'), { still });
+} catch (error) {
+  // Without WebGL the page is still complete, only plainer.
+  console.warn(error);
+  $('#picture').remove();
 }
-const reading = new IntersectionObserver((entries) => {
-  for (const entry of entries) if (entry.isIntersecting) choose(entry.target);
-}, { rootMargin: '-58% 0px -41% 0px' });
-for (const step of steps) reading.observe(step);
-choose(steps[0]);
+let chapter = 'play';
+const chapters = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    chapter = entry.target.dataset.scene;
+    picture?.show(chapter);
+  }
+}, { rootMargin: '-50% 0px -49% 0px' });
+for (const scene of document.querySelectorAll('[data-scene]')) chapters.observe(scene);
+addEventListener('standby', ({ detail }) => {
+  if (!$('#app').hidden) picture?.live(detail.market, detail.promised, detail.covered);
+});
 
 // ---- Move the price and see what each pool would lend ----
 
 const dial = $('#dial');
+const PROMISED = 0.976; // what the buyers in the example would pay on average
 const [LOW, MIDDLE, HIGH] = [0.8, 0.99, 106];
 const priceAt = (v) => v < 250 ? LOW + (MIDDLE - LOW) * (v / 250) : MIDDLE * (HIGH / MIDDLE) ** ((v - 250) / 750);
 const money = (p) => `$${p.toFixed(p < 10 ? 2 : 0)}`;
@@ -46,6 +45,8 @@ function showLoans() {
   $('#dial-price').textContent = money(price);
   $('#try-plain').textContent = plain;
   $('#try-guarded').textContent = guarded;
+  // The market's figure is as large as its claim.
+  $('#try-plain').style.transform = `scale(${0.42 + 0.58 * Math.max(0, Math.log(price)) / Math.log(HIGH)})`;
   dial.style.setProperty('--at', `${dial.value / 10}%`);
   dial.setAttribute('aria-valuetext', `${money(price)}. The market pool lends ${plain}, the Standby pool ${guarded}.`);
 }
@@ -86,6 +87,8 @@ function show(name) {
   if (app) homeScroll = scrollY;
   $('#home').hidden = app;
   $('#app').hidden = !app;
+  picture?.mount($(app ? '#live-stage' : '#stage'));
+  picture?.show(app ? 'live' : chapter);
   document.documentElement.style.scrollBehavior = 'auto';
   scrollTo(0, app ? 0 : homeScroll);
   document.documentElement.style.scrollBehavior = '';
@@ -113,5 +116,6 @@ for (const link of document.querySelectorAll('a[href="#"], a[href="#app"]')) {
 }
 addEventListener('popstate', route);
 
+picture?.mount($('#stage'));
 if (location.hash === '#app') show('app');
 else (window.requestIdleCallback ?? setTimeout)(() => loadApp().catch(() => {}), { timeout: 3000 });

@@ -97,7 +97,7 @@ Using it on testnet found a fourth: a call simulated before any fee had accrued 
 | [`contracts/standby`](contracts/standby/src/lib.rs) | The contract. The arithmetic is in [`book.rs`](contracts/standby/src/book.rs) |
 | [`contracts/demo-market`](contracts/demo-market/src/lib.rs), [`demo-token`](contracts/demo-token/src/lib.rs) | Demo only |
 | [`scripts/demo.mjs`](scripts/demo.mjs), [`verify.mjs`](scripts/verify.mjs) | The recorded run and its checker |
-| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app |
+| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`scene.js`](web/scene.js) the WebGL picture behind both |
 | [`deployments/testnet.json`](deployments/testnet.json) | Contract ids and transaction hashes |
 | [`vendor/blend`](vendor/blend/README.md) | Blend's Wasm, unmodified |
 
