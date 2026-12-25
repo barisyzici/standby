@@ -128,6 +128,8 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius
 .over h1 { font-size: clamp(28px, 3vw, 48px); }
 .over p { max-width: 25em; margin-block-start: 12px; font-size: 16px; color: var(--bone); text-shadow: 0 0 10px var(--black), 0 0 3px var(--black); }
 .readouts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 16px 24px; }
+.readouts { transition: opacity 0.4s; }
+.replaying .readouts { opacity: 0; } /* they are live, the replay is not */
 .readouts dt { font-size: 16px; color: var(--bone); }
 .readouts dd { font-size: clamp(30px, 4vw, 68px); font-weight: 780; font-stretch: 118%; line-height: 1.05; letter-spacing: -0.055em; white-space: nowrap; }
 .readouts .hot dd { color: var(--ember); }
@@ -136,15 +138,27 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius
 .wallet { margin-block-end: 18px; font-size: 15px; line-height: 1.45; color: var(--ash); }
 .wallet b { font-weight: 650; color: var(--bone); }
 .wallet a { color: var(--bone); }
-.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-block-end: 30px; padding: 5px; border-radius: 999px; background: var(--black); }
+.switch { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-block-end: 30px; padding: 5px; border-radius: 999px; background: var(--black); }
 .switch button { position: relative; z-index: 1; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 650; color: var(--ash); cursor: pointer; transition: color 0.25s; }
 .switch button:hover { color: var(--bone); }
 .switch [aria-selected="true"], .switch [aria-selected="true"]:hover { color: var(--black); }
-.switch i { position: absolute; inset: 5px 50% 5px 5px; border-radius: 999px; background: var(--bone); transition: transform 0.4s var(--ease); }
-.switch #tab-buy[aria-selected="true"] ~ i { transform: translateX(100%); }
+.switch i { position: absolute; inset-block: 5px; inset-inline-start: 5px; width: calc((100% - 10px) / 3); border-radius: 999px; background: var(--bone); transition: transform 0.4s var(--ease); }
+.switch #tab-loan[aria-selected="true"] ~ i { transform: translateX(100%); }
+.switch #tab-buy[aria-selected="true"] ~ i { transform: translateX(200%); }
 [role="tabpanel"] { animation: enter 0.35s var(--ease); }
 .panel h2 { font-size: 23px; font-weight: 700; font-stretch: 112%; line-height: 1.2; letter-spacing: -0.025em; margin-block-end: 6px; }
 .panel .soft { font-size: 16px; line-height: 1.5; }
+#loan-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 24px 0 18px; padding: 0; list-style: none; }
+#loan-steps li { padding-block-start: 10px; border-block-start: 4px solid var(--line); font-size: 15px; color: var(--ash); transition: border-color 0.4s, color 0.4s; }
+#loan-steps .done { border-color: var(--bone); }
+#loan-steps [aria-current] { border-color: var(--fire); font-weight: 650; color: var(--bone); }
+#loan-note { min-height: 4.5em; font-size: 17px; line-height: 1.5; }
+#loan-wait { margin-block-start: 12px; }
+#loan-wait p { display: flex; justify-content: space-between; margin-block-end: 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.track { height: 10px; border-radius: 5px; background: var(--black); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--fire); transition: width 1s linear; }
+#loan-go { width: 100%; min-height: 60px; margin-block-start: 18px; font-size: 18px; }
+#replay { width: 100%; margin-block-start: 18px; }
 #spike { width: 100%; min-height: 60px; margin-block: 18px 34px; font-size: 18px; }
 .pools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block-start: 18px; }
 article { display: grid; align-content: start; padding: 18px 16px 16px; border-radius: 16px; background: var(--black); }

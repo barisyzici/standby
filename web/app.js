@@ -5,6 +5,7 @@ import {
   BORROW, EXPLORER, SUPPLY_COLLATERAL, WalletError, ensureAccount, errorCode, isUnreachable, num, read, send,
   submitArgs, units,
 } from '../lib/chain.mjs';
+import { createLoanPane, replay } from './loan.js';
 import * as freighter from './wallet.js';
 
 const { standby, market, bond, usdc, plainPool, guardedPool } = deployment.contracts;
@@ -66,7 +67,11 @@ const mint = async (who, token, amount) =>
 // ---- Reading ----
 
 let state;
+let readings = 0;
 async function refresh() {
+  const reading = ++readings;
+  const loanRead = loanPane.refresh();
+  loanRead.catch(() => {}); // awaited below, after the rest
   const [terms, quote, book, m, pool, owed] = await Promise.all([
     read(standby, 'terms'),
     read(standby, 'quote'),
@@ -75,6 +80,8 @@ async function refresh() {
     read(guardedPool, 'get_config'),
     me() ? read(standby, 'claimable', { maker: me() }) : null,
   ]);
+  await loanRead;
+  if (reading !== readings) return; // a later reading is on its way
   state = { terms, quote, book, m, pool, owed, now: Date.now() / 1000 };
   draw();
 }
@@ -116,9 +123,10 @@ function draw() {
   count($('#cash'), num(quote.cash), (n) => `$${fmt(n)}`);
   count($('#plain [data-limit]'), 100 * marketPrice * C_FACTOR, (n) => `$${fmt(n)}`);
   count($('#guarded [data-limit]'), 100 * poolPrice * C_FACTOR, (n) => `$${fmt(n)}`);
-  $('#wall-summary').textContent = pool.status > 1
+  const summary = pool.status > 1
     ? 'Closed to new loans: a liquidation used some of the buyers’ cash. It opens again when they are replaced.'
     : `${fmt(num(quote.units_covered))} of the ${fmt(target)} bonds this pool may hold have a buyer, at ${price(num(quote.committed_price))} on average.`;
+  if (!endReplay) $('#wall-summary').textContent = summary;
   dispatchEvent(new CustomEvent('standby', {
     detail: { market: marketPrice, promised: num(quote.committed_price), covered: num(quote.units_covered) / target },
   }));
@@ -135,6 +143,7 @@ function draw() {
     `Earn ${terms.fee_bps / 100}% a year on the cash you lock. Leaving takes ${minutes(notice)} of notice here; ` +
     'a real pool would ask for a week. If a loan fails, your cash buys bonds at your price.';
   drawMine(notice);
+  loanPane.draw();
 }
 
 /** One row per promise, best price first. Each bar starts where the one above it ends. */
@@ -215,6 +224,8 @@ const REASONS = {
   4: 'That is too small: each promise must cover at least 6,250 bonds.',
   5: 'Every slot is taken. Try again when a buyer leaves.',
   9: 'Your notice has not run out yet.',
+  16: 'The buyers do not have enough cash left for this loan.',
+  1206: 'The pool is closed until the buyers used in a liquidation are replaced.',
 };
 
 function explain(error) {
@@ -241,10 +252,11 @@ async function act(button, outcome, work) {
     console.error(error);
     show(outcome, 'bad', explain(error));
   }
+  await refreshQuietly(); // the buttons come back once the page shows what changed
   button.classList.remove('busy');
   for (const b of buttons) b.disabled = false;
-  await refreshQuietly();
   busy = false;
+  if (state) loanPane.draw(); // its button may have to wait for the auction
 }
 
 const maker = (event, method, args, done) =>
@@ -258,21 +270,26 @@ function spikeCost(factor = 106) {
   return num(state.m.quote_reserve) * (Math.sqrt(factor) - 1);
 }
 
+/** Trade in the thin market until a bond is quoted at `goal`. Returns the transaction, if one was needed. */
+async function setMarket(who, goal) {
+  const m = await read(market, 'market');
+  const [q, a] = [num(m.quote_reserve), num(m.asset_reserve)];
+  if (Math.abs(q / a / goal - 1) < 0.01) return null;
+  const buying = q / a < goal;
+  const amount = units(buying ? Math.sqrt(q * a * goal) - q : Math.sqrt((q * a) / goal) - a);
+  await mint(who, buying ? usdc : bond, amount);
+  const { hash } = buying
+    ? await send(market, who, 'buy', { buyer: who.publicKey(), quote_in: amount })
+    : await send(market, who, 'sell', { seller: who.publicKey(), asset_in: amount });
+  return hash;
+}
+
 const spikeOutcome = el('p', { class: 'outcome', role: 'status' });
 $('#spike').after(spikeOutcome);
 $('#spike').addEventListener('click', (event) => act(event.currentTarget, spikeOutcome, async () => {
   const who = await funded();
-  state = { ...state, m: await read(market, 'market') };
-  const [q, a] = [num(state.m.quote_reserve), num(state.m.asset_reserve)];
-  if (q / a > 20) {
-    const amount = units(Math.sqrt(q * a) - a);
-    await mint(who, bond, amount);
-    await send(market, who, 'sell', { seller: who.publicKey(), asset_in: amount });
-  } else {
-    const amount = units(spikeCost(106 / (q / a)));
-    await mint(who, usdc, amount);
-    await send(market, who, 'buy', { buyer: who.publicKey(), quote_in: amount });
-  }
+  const m = await read(market, 'market');
+  await setMarket(who, num(m.quote_reserve) / num(m.asset_reserve) > 20 ? 1 : 106);
 }));
 
 function borrowFrom(card, pool) {
@@ -312,7 +329,50 @@ $('#commit').addEventListener('submit', (event) => {
     await mint(who, usdc, units(n * p + 1));
     const { hash } = await send(standby, who, 'commit', { maker: who.publicKey(), units: units(n), price: units(p) });
     show(outcome, 'good', 'You are standing by. Your row is marked below. ', txLink(hash));
+    // A liquidation may have closed the pool; with a new buyer it can open again.
+    if (state.pool.status === 4) {
+      await send(standby, await fundedTestWallet(), 'reopen').catch((error) => {
+        if (errorCode(error) !== 20) console.error(error); // still not covered
+      });
+    }
   });
+});
+
+// ---- Letting a loan fail ----
+
+let endReplay = null;
+let sceneTimer;
+/** Show something in the picture other than the live state, for a while or until told otherwise. */
+function scene(name, ms) {
+  clearTimeout(sceneTimer);
+  dispatchEvent(new CustomEvent('standby-scene', { detail: name }));
+  if (ms) sceneTimer = setTimeout(() => scene(null), ms);
+}
+const loanPane = createLoanPane({
+  act, show, txLink, funded, mint, setMarket, fmt, me, scene,
+  testWallet: fundedTestWallet, state: () => state, busy: () => busy,
+});
+$('#replay').addEventListener('click', () => {
+  if (endReplay) {
+    endReplay();
+    return;
+  }
+  const title = $('#wall-title');
+  const before = title.textContent;
+  $('#replay').textContent = 'Stop';
+  $('.live').classList.add('replaying');
+  endReplay = replay({
+    title, text: $('#wall-summary'), scene,
+    done() {
+      endReplay = null;
+      $('.live').classList.remove('replaying');
+      title.textContent = before;
+      $('#replay').textContent = 'Watch a recorded one in 20 seconds';
+      if (state) draw();
+    },
+  });
+  // On a phone the picture is above the panel.
+  $('.live').scrollIntoView({ block: 'nearest' });
 });
 
 // ---- Connecting a wallet ----
@@ -360,7 +420,7 @@ $('#connect').addEventListener('click', async () => {
 use(null);
 freighter.reconnect().then((signer) => signer && use(signer)).catch(console.error);
 
-const tabs = [$('#tab-attack'), $('#tab-buy')];
+const tabs = [$('#tab-attack'), $('#tab-loan'), $('#tab-buy')];
 function pick(tab) {
   for (const t of tabs) {
     t.setAttribute('aria-selected', t === tab);
@@ -372,8 +432,9 @@ tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => pick(tab));
   tab.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    pick(tabs[1 - i]);
-    tabs[1 - i].focus();
+    const next = tabs.at((i + (event.key === 'ArrowRight' ? 1 : -1)) % tabs.length);
+    pick(next);
+    next.focus();
   });
 });
 pick(tabs[0]);
@@ -404,6 +465,7 @@ export function start() {
   timer = setInterval(() => { if (!document.hidden && !busy) refreshQuietly(); }, REFRESH_MS);
 }
 export function stop() {
+  endReplay?.();
   clearInterval(timer);
   timer = undefined;
 }

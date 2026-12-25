@@ -28,8 +28,17 @@ const chapters = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: '-50% 0px -49% 0px' });
 for (const scene of document.querySelectorAll('[data-scene]')) chapters.observe(scene);
-addEventListener('standby', ({ detail }) => {
-  if (!$('#app').hidden) picture?.live(detail.market, detail.promised, detail.covered);
+let live; // the pool's latest state
+let shown = null; // a scene the app shows instead of it
+const drawLive = () => {
+  if (live && !shown && !$('#app').hidden) picture?.live(live.market, live.promised, live.covered);
+};
+addEventListener('standby', ({ detail }) => { live = detail; drawLive(); });
+addEventListener('standby-scene', ({ detail }) => {
+  shown = detail;
+  if ($('#app').hidden) return;
+  if (shown) picture?.show(shown);
+  else drawLive();
 });
 
 // ---- Move the price and see what each pool would lend ----

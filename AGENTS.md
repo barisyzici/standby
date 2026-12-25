@@ -3,6 +3,7 @@
 - `npm install && npm run verify` checks the README's claims on testnet. It is read-only.
 - `npm test` runs the contract tests. `SEEDS=100..200 cargo test -p standby --lib long -- --ignored --nocapture` runs more random histories.
 - `npm run demo` sends about 90 testnet transactions, takes about 10 minutes and overwrites `deployments/testnet.json`. Set `OUT=deployments/mine.json` to keep the recorded run.
+- `npm run keeper -- --once` looks at every loan of the pool once. It may send testnet transactions from its own wallet in `.secrets/`.
 - After changing a contract, run `npm run build:contracts`; `demo` and `verify` read `wasm/`. A changed contract makes `verify` fail until `demo` has run again.
 
 | Claim | Code | Test |

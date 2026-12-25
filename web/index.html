@@ -102,7 +102,8 @@
         <section class="panel">
           <p id="wallet-note" class="wallet" role="status"></p>
           <div class="switch" role="tablist" aria-label="What to do">
-            <button role="tab" id="tab-attack" aria-controls="pane-attack" aria-selected="true">Attack the pools</button>
+            <button role="tab" id="tab-attack" aria-controls="pane-attack" aria-selected="true">Attack</button>
+            <button role="tab" id="tab-loan" aria-controls="pane-loan" aria-selected="false">Fail a loan</button>
             <button role="tab" id="tab-buy" aria-controls="pane-buy" aria-selected="false">Be a buyer</button>
             <i aria-hidden="true"></i>
           </div>
@@ -127,6 +128,25 @@
               <p class="outcome" data-outcome role="status"></p>
             </article>
             </div>
+          </div>
+
+          <div id="pane-loan" role="tabpanel" aria-labelledby="tab-loan" hidden>
+            <h2>Let your own loan go bad</h2>
+            <p class="soft">See who pays when a borrower cannot. It takes about five minutes.</p>
+            <ol id="loan-steps">
+              <li>Borrow</li>
+              <li>Crash</li>
+              <li>Auction</li>
+              <li>Buyers pay</li>
+            </ol>
+            <p id="loan-note">Reading your loan…</p>
+            <div id="loan-wait" hidden>
+              <p><span id="loan-offer"></span><b id="loan-clock"></b></p>
+              <div class="track"><i id="loan-bar"></i></div>
+            </div>
+            <button id="loan-go" class="button fire" disabled><span id="loan-label">Borrow $250</span></button>
+            <p id="loan-outcome" class="outcome" role="status"></p>
+            <button id="replay" class="button plain">Watch a recorded one in 20 seconds</button>
           </div>
 
           <div id="pane-buy" role="tabpanel" aria-labelledby="tab-buy" hidden>

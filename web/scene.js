@@ -173,6 +173,11 @@ const SCENES = {
   leave: { ball: 'rest', leave: 1, eye: [-1.2, 4.9, 10.6], look: [-1.2, 1.7, 0] },
   settle: { ball: 'play', paid: 1, eye: [-2.0, 3.6, 10.0], look: [-2.0, 1.9, 0] },
   live: { app: true, ball: 'rest', eye: [0, 3.1, 9.6], look: [0, 1.45, 0] },
+  // A liquidation in the app: the price falls on the buyers, the auction runs, they pay.
+  rest: { app: true, ball: 'hover', at: 3.1, eye: [-1.4, 3.2, 12.6], look: [-1.4, 2.5, 0] },
+  fall: { app: true, ball: 'rest', eye: [0, 3.6, 9], look: [0, 1.3, 0] },
+  wait: { app: true, ball: 'rest', sweep: true, eye: [0.8, 4.4, 9.4], look: [0.4, 1.2, 0] },
+  paid: { app: true, ball: 'rest', paid: 1, eye: [0, 3.3, 9.6], look: [0, 1.6, 0] },
 };
 
 export function createScene(canvas, { still = false } = {}) {

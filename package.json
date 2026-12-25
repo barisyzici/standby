@@ -14,6 +14,7 @@
     "test": "cargo test --workspace",
     "demo": "node scripts/demo.mjs",
     "verify": "node scripts/verify.mjs",
+    "keeper": "node scripts/keeper.mjs",
     "readme": "node scripts/readme.mjs"
   },
   "dependencies": {
