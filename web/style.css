@@ -40,8 +40,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .fire { background: var(--fire); color: var(--black); }
 .fire:hover:not(:disabled) { background: #ff7a42; box-shadow: 0 0 44px rgb(255 92 26 / 0.45); }
-.dark { background: var(--black); color: var(--bone); }
-.dark:hover { background: #2a211c; }
 .plain { background: #2a2420; color: var(--bone); }
 .plain:hover:not(:disabled) { background: #3b332d; }
 
@@ -74,35 +72,41 @@ canvas { display: block; }
 .lead p { max-width: 17em; font-size: clamp(26px, 3vw, 48px); font-weight: 600; font-stretch: 112%; line-height: 1.1; letter-spacing: -0.02em; }
 .lead .button { min-height: 68px; padding-inline: 42px; font-size: 20px; }
 
-/* The duel: the only bright place, for the visitor's own attack */
-.duel { position: relative; z-index: 3; padding: clamp(72px, 9vw, 150px) var(--side) clamp(64px, 7vw, 110px); background: var(--fire); color: var(--black); overflow: clip; }
-.duel :focus-visible { outline-color: var(--black); }
-.duel h2, .who h2 { font-size: clamp(40px, 7.6vw, 132px); }
-.ask { max-width: 30em; margin-block-start: 28px; font-size: clamp(18px, 1.5vw, 22px); }
-.dial { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-block-start: clamp(40px, 5vw, 80px); font-weight: 650; }
-.dial label { font-size: 19px; }
-.dial output { font-size: 30px; font-stretch: 125%; letter-spacing: -0.03em; }
-input[type="range"] { --at: 25%; appearance: none; width: 100%; height: 64px; margin: 0; padding: 0; border: 0; background: none; cursor: grab; }
+/* The duel: a live chart that the visitor drives */
+.duel {
+  position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 40px 5vw; align-items: stretch;
+  padding: clamp(72px, 8vw, 130px) var(--side); background: radial-gradient(55vw 60% at 78% 32%, #36170b, transparent), var(--black);
+}
+.duel h2 { font-size: clamp(38px, 4.5vw, 78px); }
+.who h2 { font-size: clamp(40px, 7vw, 122px); }
+.words { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.ask { max-width: 25em; margin-block-start: -4px; font-size: clamp(17px, 1.35vw, 21px); color: var(--ash); }
+.duel dl { display: grid; gap: 18px; }
+.duel dt { font-size: 18px; font-weight: 600; }
+.duel dd { font-stretch: 125%; font-weight: 850; font-size: clamp(72px, 7.9vw, 142px); line-height: 1; letter-spacing: -0.06em; transform-origin: 0 100%; }
+.duel .hot dd { color: var(--fire); }
+#try-plain { will-change: transform; }
+.duel #try-guarded { font-size: clamp(40px, 4.3vw, 78px); }
+.plot { display: flex; flex-direction: column; }
+#chart { flex: 1; width: 100%; min-height: min(56vh, 540px); }
+.plot label { margin-block-start: 26px; font-weight: 600; }
+input[type="range"] { --at: 25%; appearance: none; width: 100%; height: 56px; margin: 0; padding: 0; border: 0; background: none; cursor: grab; }
 input[type="range"]:active { cursor: grabbing; }
-input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--black) var(--at), #d9460c var(--at)); }
-input[type="range"]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--black) var(--at), #d9460c var(--at)); }
-input[type="range"]::-webkit-slider-thumb { appearance: none; width: 48px; height: 48px; margin-block-start: -19px; border-radius: 50%; background: var(--black); border: 0; }
-input[type="range"]::-moz-range-thumb { width: 48px; height: 48px; border-radius: 50%; background: var(--black); border: 0; }
-.duel dl { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: end; gap: 24px 4vw; margin-block: 24px 40px; }
-.duel dt { font-size: 19px; font-weight: 650; }
-.duel dd { font-stretch: 125%; font-weight: 850; font-size: clamp(72px, 13.6vw, 244px); line-height: 0.95; letter-spacing: -0.065em; }
-#try-plain { transform-origin: 0 100%; will-change: transform; }
-.duel #try-guarded { font-size: clamp(34px, 5.8vw, 104px); line-height: 1.1; }
-.proof { max-width: 40em; font-size: 18px; }
-.proof a { font-weight: 700; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--fire) var(--at), #40362f var(--at)); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--fire) var(--at), #40362f var(--at)); }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 40px; height: 40px; margin-block-start: -16px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffd9a8, #ff7a2e 38%, #e23c00); border: 0; box-shadow: 0 0 34px rgb(255 92 26 / 0.6); }
+input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffd9a8, #ff7a2e 38%, #e23c00); border: 0; box-shadow: 0 0 34px rgb(255 92 26 / 0.6); }
+.proof { grid-column: 1 / -1; max-width: 46em; font-size: 18px; color: var(--ash); }
+.proof a { font-weight: 650; color: var(--bone); }
 
-.who { position: relative; z-index: 3; padding: clamp(80px, 10vw, 160px) var(--side); background: var(--bone); color: var(--black); }
+.who { position: relative; z-index: 3; padding: clamp(64px, 8vw, 130px) var(--side); background: var(--black); }
 .who dl { margin-block-start: clamp(40px, 5vw, 80px); }
-.who dl div { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 10px 4vw; padding-block: clamp(22px, 2.4vw, 40px); border-block-start: 2px solid var(--black); }
-.who dt { font-size: clamp(26px, 3.3vw, 54px); font-weight: 700; font-stretch: 118%; line-height: 1.05; letter-spacing: -0.035em; }
-.who dd { font-size: 19px; }
+.who dl div { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 10px 4vw; padding-block: clamp(22px, 2.4vw, 40px); border-block-start: 1px solid var(--line); }
+.who dt { font-size: clamp(26px, 3.3vw, 54px); font-weight: 700; font-stretch: 118%; line-height: 1.05; letter-spacing: -0.035em; transition: color 0.3s; }
+.who dl div:hover dt { color: var(--fire); }
+.who dd { font-size: 19px; color: var(--ash); }
 
-.closing { position: relative; z-index: 3; display: grid; justify-items: center; padding: clamp(80px, 10vw, 160px) var(--side) 32px; text-align: center; background: var(--fire); color: var(--black); }
+.closing { position: relative; z-index: 3; display: grid; justify-items: center; padding: clamp(80px, 10vw, 160px) var(--side) 32px; text-align: center; background: radial-gradient(75vw 85% at 50% 108%, #a83404, #4a1805 45%, transparent), var(--black); }
 .closing h2 { font-size: clamp(56px, 11.6vw, 212px); font-weight: 850; line-height: 0.86; }
 .closing .button { min-height: 72px; margin-block: 44px 16px; padding-inline: 48px; font-size: 21px; }
 .end { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 48px; margin-block-start: clamp(56px, 8vw, 120px); text-align: start; }
@@ -211,10 +215,11 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
   .lead p { margin-inline: auto; }
   .says { top: 11svh; width: auto; margin-inline-end: var(--side); }
   .says p { margin-block-start: 16px; }
-  .duel dl, .who dl div { grid-template-columns: minmax(0, 1fr); }
-  .duel dd { font-size: 22.5vw; }
+  .duel, .who dl div { grid-template-columns: minmax(0, 1fr); }
+  .duel dd { font-size: 20vw; }
   .duel #try-guarded { font-size: 11vw; }
   .duel dl { gap: 8px; }
+  #chart { flex: none; height: 46vh; min-height: 320px; }
   #steps { columns: 1; }
 }
 @media (max-width: 560px) {

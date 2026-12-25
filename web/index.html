@@ -33,17 +33,19 @@
       </div>
 
       <section class="duel">
-        <h2>Now you move the market</h2>
-        <p class="ask">Someone brings 100 bonds, worth about $100, and asks each pool for all it will lend.</p>
-        <div class="dial">
-          <label for="dial">Market price</label>
-          <output for="dial" id="dial-price">$1.00</output>
+        <div class="words">
+          <h2>Now you move the market</h2>
+          <p class="ask">Someone brings 100 bonds, worth about $100, and asks each pool for all it will lend.</p>
+          <dl>
+            <div class="hot"><dt>The pool that trusts the market</dt><dd id="try-plain">$90</dd></div>
+            <div><dt>The pool that trusts Standby</dt><dd id="try-guarded">$88</dd></div>
+          </dl>
+        </div>
+        <div class="plot">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <label for="dial">Drag to set the market price</label>
           <input id="dial" type="range" min="0" max="1000" value="250" />
         </div>
-        <dl>
-          <div><dt>The pool that trusts the market</dt><dd id="try-plain">$90</dd></div>
-          <div><dt>The pool that trusts Standby</dt><dd id="try-guarded">$88</dd></div>
-        </dl>
         <p class="proof">
           We did this for real on Stellar testnet, to two pools running Blend’s own code with the same limits. One
           <a id="proof-plain" target="_blank" rel="noreferrer">lent $400,000</a>, the other
@@ -63,7 +65,7 @@
 
       <footer class="closing">
         <h2>Try to break it</h2>
-        <a class="button dark" href="#app">Launch app</a>
+        <a class="button fire" href="#app">Launch app</a>
         <p>You get a test wallet with test money.</p>
         <div class="end">
           <small>Runs on Stellar testnet with demo money. Not audited. Whether buyers will lock cash for the fee is still to be proven.</small>
