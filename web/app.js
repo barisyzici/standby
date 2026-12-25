@@ -2,8 +2,10 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import deployment from '../deployments/testnet.json';
 import {
-  BORROW, EXPLORER, SUPPLY_COLLATERAL, errorCode, num, read, send, server, submitArgs, units,
+  BORROW, EXPLORER, SUPPLY_COLLATERAL, WalletError, ensureAccount, errorCode, isUnreachable, num, read, send,
+  submitArgs, units,
 } from '../lib/chain.mjs';
+import * as freighter from './wallet.js';
 
 const { standby, market, bond, usdc, plainPool, guardedPool } = deployment.contracts;
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -29,25 +31,37 @@ function el(tag, attributes = {}, ...children) {
 const txLink = (hash, text = 'See the transaction') =>
   el('a', { href: `${EXPLORER}/tx/${hash}`, target: '_blank', rel: 'noreferrer' }, text);
 
-// ---- A throwaway wallet, kept in this browser ----
+// ---- Who is acting: a throwaway wallet kept in this browser, or the visitor's own ----
 
 const STORE = 'standby-testnet-wallet';
-let wallet;
-function me() {
+let throwaway;
+let own = null; // Freighter, once connected
+function testWallet() {
   const saved = localStorage.getItem(STORE);
-  wallet ??= saved ? Keypair.fromSecret(saved) : null;
-  return wallet?.publicKey();
+  throwaway ??= saved ? Keypair.fromSecret(saved) : null;
+  return throwaway;
+}
+const wallet = () => own ?? testWallet();
+const me = () => wallet()?.publicKey();
+
+async function fundedTestWallet() {
+  if (!testWallet()) {
+    const fresh = Keypair.random();
+    await ensureAccount(fresh.publicKey());
+    localStorage.setItem(STORE, fresh.secret());
+    throwaway = fresh;
+  }
+  return throwaway;
 }
 async function funded() {
-  if (!me()) {
-    const fresh = Keypair.random();
-    await server.fundAddress(fresh.publicKey());
-    localStorage.setItem(STORE, fresh.secret());
-    wallet = fresh;
-  }
-  return wallet;
+  if (!own) return fundedTestWallet();
+  const who = own; // the visitor may switch accounts while we wait
+  await ensureAccount(who.publicKey());
+  return who;
 }
-const mint = (who, token, amount) => send(token, who, 'mint', { to: who.publicKey(), amount });
+/** Demo money for `who`. Anyone may mint it, so the test wallet does and Freighter has one thing to approve. */
+const mint = async (who, token, amount) =>
+  send(token, await fundedTestWallet(), 'mint', { to: who.publicKey(), amount });
 
 // ---- Reading ----
 
@@ -203,6 +217,14 @@ const REASONS = {
   9: 'Your notice has not run out yet.',
 };
 
+function explain(error) {
+  if (error instanceof WalletError) return error.message;
+  if (isUnreachable(error)) {
+    return 'The connection to testnet dropped, even after trying again. It may still have gone through: check the figures here first.';
+  }
+  return REASONS[errorCode(error)] ?? 'Testnet did not accept that. Try again in a moment.';
+}
+
 /** Run an action from a button: one at a time, with the outcome written next to it. */
 let busy = false;
 async function act(button, outcome, work) {
@@ -211,12 +233,13 @@ async function act(button, outcome, work) {
   const buttons = app.querySelectorAll('button:not([role="tab"])');
   for (const b of buttons) b.disabled = true;
   button.classList.add('busy');
-  show(outcome, '');
+  show(outcome, '', own ? 'Freighter will ask you to approve this.' : '');
   try {
     await work();
+    if (own && outcome.textContent.startsWith('Freighter will')) show(outcome, '');
   } catch (error) {
     console.error(error);
-    show(outcome, 'bad', REASONS[errorCode(error)] ?? 'Testnet did not accept that. Try again in a moment.');
+    show(outcome, 'bad', explain(error));
   }
   button.classList.remove('busy');
   for (const b of buttons) b.disabled = false;
@@ -226,7 +249,7 @@ async function act(button, outcome, work) {
 
 const maker = (event, method, args, done) =>
   act(event.currentTarget, $('#maker-outcome'), async () => {
-    const { hash } = await send(standby, wallet, method, args);
+    const { hash } = await send(standby, wallet(), method, args);
     show($('#maker-outcome'), 'good', `${done} `, txLink(hash));
   });
 
@@ -291,6 +314,51 @@ $('#commit').addEventListener('submit', (event) => {
     show(outcome, 'good', 'You are standing by. Your row is marked below. ', txLink(hash));
   });
 });
+
+// ---- Connecting a wallet ----
+
+const note = $('#wallet-note');
+let stopWatching;
+async function use(signer) {
+  own = signer;
+  $('#connect').textContent = own ? 'Disconnect' : 'Connect wallet';
+  if (own) {
+    const address = own.publicKey();
+    note.replaceChildren('You are ', el('b', { title: address }, `${address.slice(0, 4)}…${address.slice(-4)}`),
+      ' in Freighter. You approve every action there.');
+    stopWatching ??= await freighter.watch((next) => {
+      if (own && !busy && next.publicKey() !== me()) use(next);
+    });
+  } else {
+    stopWatching?.();
+    stopWatching = undefined;
+    note.textContent = 'No wallet needed: you get a test wallet that approves by itself.';
+  }
+  if (state) await refreshQuietly();
+}
+$('#connect').addEventListener('click', async () => {
+  if (busy) return;
+  if (own) {
+    freighter.disconnect();
+    await use(null);
+    return;
+  }
+  $('#connect').disabled = true;
+  try {
+    const signer = await freighter.connect();
+    if (signer) await use(signer);
+    else {
+      note.replaceChildren('Freighter is not in this browser. ',
+        el('a', { href: 'https://www.freighter.app', target: '_blank', rel: 'noreferrer' }, 'Get it'),
+        ', or go on with the test wallet.');
+    }
+  } catch (error) {
+    note.textContent = error instanceof WalletError ? error.message : 'Could not reach Freighter. Try again.';
+  }
+  $('#connect').disabled = false;
+});
+use(null);
+freighter.reconnect().then((signer) => signer && use(signer)).catch(console.error);
 
 const tabs = [$('#tab-attack'), $('#tab-buy')];
 function pick(tab) {

@@ -117,7 +117,7 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius
 #app { min-height: 100svh; }
 .bar { position: absolute; z-index: 4; inset: 0 0 auto; display: flex; align-items: center; gap: 24px; padding: 16px var(--side); }
 .logo { display: inline-flex; align-items: center; min-height: 44px; font-size: 24px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.045em; text-decoration: none; }
-.net { margin-inline-start: auto; color: var(--ash); font-size: 15px; }
+.net { margin-inline-end: auto; color: var(--ash); font-size: 15px; }
 .bar .button { min-height: 44px; }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 31vw, 500px); }
 .soft { color: var(--ash); }
@@ -133,6 +133,9 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius
 .readouts .hot dd { color: var(--ember); }
 
 .panel { padding: 88px var(--side) 40px 32px; background: var(--coal); }
+.wallet { margin-block-end: 18px; font-size: 15px; line-height: 1.45; color: var(--ash); }
+.wallet b { font-weight: 650; color: var(--bone); }
+.wallet a { color: var(--bone); }
 .switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-block-end: 30px; padding: 5px; border-radius: 999px; background: var(--black); }
 .switch button { position: relative; z-index: 1; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 650; color: var(--ash); cursor: pointer; transition: color 0.25s; }
 .switch button:hover { color: var(--bone); }
@@ -204,7 +207,7 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
 ::view-transition-new(root) { animation: fade 0.45s 0.1s both; }
 @keyframes leave { to { opacity: 0; } }
 
-@media (max-width: 1050px) {
+@media (max-width: 1150px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .live { min-height: 86svh; padding-inline-end: var(--side); }
   .panel { padding: 32px var(--side) 48px; }
@@ -224,7 +227,9 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
 }
 @media (max-width: 560px) {
   .net { display: none; }
-  .bar { justify-content: space-between; }
+  .bar { justify-content: space-between; gap: 8px; }
+  .bar .logo { margin-inline-end: auto; font-size: clamp(19px, 6vw, 24px); }
+  .bar .button { padding-inline: clamp(11px, 3.6vw, 16px); font-size: clamp(15px, 4.1vw, 16px); }
   .live { min-height: 92svh; }
   .readouts { grid-template-columns: auto auto; }
   .buyers :is(th, td):first-child { width: 36%; }

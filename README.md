@@ -10,14 +10,14 @@ On 22 February 2026 the YieldBlox pool on Stellar [lost about $10M](https://rekt
 
 ## See it
 
-**[Open the live app](https://barisyzici.github.io/standby/)**. It runs on Stellar testnet and makes its own test wallet; there is nothing to install.
+**[Open the live app](https://barisyzici.github.io/standby/)**. It runs on Stellar testnet and makes its own test wallet, so there is nothing to install. To sign with your own, connect [Freighter](https://www.freighter.app) set to Testnet.
 
 ![The app: the same loan, lent by one pool and refused by the other](docs/app.jpg)
 
 ```sh
 git clone https://github.com/barisyzici/standby && cd standby
 npm install
-npm run dev       # the web app: attack both pools and be a buyer, with a throwaway testnet wallet
+npm run dev       # the web app: attack both pools and be a buyer, with a throwaway testnet wallet or Freighter
 npm run verify    # checks every claim below against testnet; sends nothing; about 15 seconds
 ```
 
@@ -97,7 +97,7 @@ Using it on testnet found a fourth: a call simulated before any fee had accrued 
 | [`contracts/standby`](contracts/standby/src/lib.rs) | The contract. The arithmetic is in [`book.rs`](contracts/standby/src/book.rs) |
 | [`contracts/demo-market`](contracts/demo-market/src/lib.rs), [`demo-token`](contracts/demo-token/src/lib.rs) | Demo only |
 | [`scripts/demo.mjs`](scripts/demo.mjs), [`verify.mjs`](scripts/verify.mjs) | The recorded run and its checker |
-| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`scene.js`](web/scene.js) the WebGL picture behind both |
+| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
 | [`deployments/testnet.json`](deployments/testnet.json) | Contract ids and transaction hashes |
 | [`vendor/blend`](vendor/blend/README.md) | Blend's Wasm, unmodified |
 
