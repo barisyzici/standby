@@ -254,6 +254,17 @@ impl World<'_> {
         let (q, a) = (self.quote.address.clone(), self.asset.address.clone());
         self.pool.new_auction(&0, who, &vec![&self.e, q], &vec![&self.e, a], &percent);
     }
+
+    /// Auction as much of a loan as Blend allows, with everything put up as collateral.
+    fn largest_auction(&self, who: &Address) -> bool {
+        let (q, a) = (self.quote.address.clone(), self.asset.address.clone());
+        let mut lot = vec![&self.e, a];
+        if self.pool.get_positions(who).collateral.len() == 2 {
+            lot.push_back(q.clone());
+        }
+        let bid = vec![&self.e, q];
+        (1..=100).rev().any(|p| self.pool.try_new_auction(&0, who, &bid, &lot, &p).is_ok())
+    }
 }
 
 // ---- The attack ----
@@ -396,6 +407,169 @@ fn settle_refuses_when_makers_cannot_pay_the_whole_debt() {
     let k = Address::generate(&w.e);
     assert!(w.book.try_settle(&k, &who, &100).is_err());
     assert!(w.book.try_settle(&k, &who, &10).is_ok(), "a part still works");
+}
+
+// ---- Attacks found in review ----
+
+/// Blend must sell a stroop of stablecoin put up as collateral along with the bonds. That once left
+/// it behind in this contract's name, which made every settlement of the loan fail.
+#[test]
+fn stablecoin_collateral_cannot_block_a_settlement() {
+    for extra in [10, 3_000 * ONE, 20_000 * ONE] {
+        let w = World::new();
+        let (m, _) = w.maker(100_000, 9900000);
+        w.bind();
+        let who = w.borrower(&w.pool, 50_000 * ONE, 40_000 * ONE);
+        w.quote.mint(&who, &extra);
+        w.submit(&w.pool, &who, SUPPLY_COLLATERAL, &w.quote.address, extra);
+        w.market_falls(30_000);
+        let (q, a) = (w.quote.address.clone(), w.asset.address.clone());
+        let bonds_only = w.pool.try_new_auction(&0, &who, &vec![&w.e, q], &vec![&w.e, a], &100);
+        assert!(bonds_only.is_err(), "Blend insists on both");
+        assert!(w.largest_auction(&who));
+        w.pass(201 * 5);
+        let s = w.book.settle(&Address::generate(&w.e), &who, &100);
+        // Their stablecoin pays first; makers pay the rest.
+        let near = |x: i128, y: i128| (x - y).abs() < 10 * ONE;
+        assert!(near(s.cost, 40_000 * ONE - extra), "{s:?}");
+        assert_eq!(w.pool.get_reserve(&w.quote.address).data.d_supply, 0);
+        assert_eq!(s.units + s.returned, 50_000 * ONE);
+        w.assert_solvent(&[m, who]);
+    }
+}
+
+#[test]
+fn stablecoin_beyond_the_debt_goes_back_to_the_borrower() {
+    let w = World::new();
+    let (m, _) = w.maker(100_000, 9900000);
+    w.bind();
+    let who = w.borrower(&w.pool, 50_000 * ONE, 40_000 * ONE);
+    w.quote.mint(&who, &(41_000 * ONE));
+    w.submit(&w.pool, &who, SUPPLY_COLLATERAL, &w.quote.address, 41_000 * ONE);
+    w.market_falls(9_000_000); // the bond is worth next to nothing
+    assert!(w.largest_auction(&who));
+    w.pass(201 * 5);
+    let s = w.book.settle(&Address::generate(&w.e), &who, &100);
+    assert_eq!((s.cost, s.units), (0, 0), "makers need not pay");
+    assert!((w.book.claim(&who).quote - 1_000 * ONE).abs() < 10 * ONE);
+    assert_eq!(w.pool.get_reserve(&w.quote.address).data.d_supply, 0);
+    w.assert_solvent(&[m, who]);
+}
+
+/// Blend lets off all of the debt by ledger 400 of an auction. A borrower once could wait for that,
+/// settle its own loan and walk away with the collateral while the backstop was left with the debt.
+#[test]
+fn a_borrower_gains_nothing_by_waiting_out_the_auction() {
+    let mut kept = std::vec::Vec::new();
+    for ledgers in [200, 300, 399, 450] {
+        let w = World::new();
+        let (m, _) = w.maker(100_000, 9900000);
+        w.bind();
+        let who = w.borrower(&w.pool, 50_000 * ONE, 40_000 * ONE);
+        w.market_falls(30_000);
+        w.auction(&who, 100);
+        w.pass((ledgers + 1) * 5);
+        let credit = |w: &World| w.pool.get_reserve(&w.quote.address).data.backstop_credit;
+        let before = credit(&w);
+        let s = w.book.settle(&who, &who, &100);
+        let debt = w.pool.get_positions(&w.backstop.address).liabilities.get(1).unwrap_or(0);
+        assert!(credit(&w) - before >= debt, "the backstop is paid what it has to bear");
+        assert!((s.cost + s.made_up - 40_000 * ONE).abs() < 10 * ONE, "{s:?}");
+        kept.push(s.returned);
+        w.assert_solvent(&[m, who]);
+    }
+    assert!(kept.iter().all(|k| (k - kept[0]).abs() < 10 * ONE), "{kept:?}");
+}
+
+#[test]
+fn an_old_auction_of_a_loan_under_water_still_settles() {
+    let w = World::new();
+    let (m, _) = w.maker(100_000, 9900000);
+    w.maker(100_000, 9000000);
+    w.bind();
+    let who = w.borrower(&w.pool, 50_000 * ONE, 44_000 * ONE);
+    let id = w.book.commitments().get(0).unwrap().id;
+    w.book.give_notice(&id);
+    w.pass(NOTICE);
+    w.book.withdraw(&id); // only buyers at 0.90 are left, for a debt of 0.88 a unit and the bounty
+    w.pass(700 * 86_400);
+    w.auction(&who, 100);
+    w.pass(201 * 5);
+    let k = Address::generate(&w.e);
+    assert_eq!(w.book.try_settle(&k, &who, &100), Err(Ok(Error::AuctionTooDear.into())));
+    w.pass(60 * 5);
+    let s = w.book.settle(&k, &who, &100);
+    assert_eq!(s.returned, 0, "all of the collateral goes towards the debt");
+    assert!(s.made_up > 0);
+    w.assert_solvent(&[m, who]);
+}
+
+/// Settling a loan of one bond once closed the whole pool until someone promised to buy 6,250.
+#[test]
+fn a_tiny_liquidation_does_not_close_a_covered_pool() {
+    let tiny = |w: &World| {
+        let who = w.borrower(&w.pool, ONE, 8800000);
+        w.market.sell(&w.operator, &(3_000 * ONE)); // to 0.89
+        assert!(w.largest_auction(&who));
+        w.pass(201 * 5);
+        w.book.settle(&who, &who, &100);
+    };
+    // With a few units to spare it stays open.
+    let w = World::new();
+    w.maker(100_010, 9900000);
+    w.bind();
+    tiny(&w);
+    assert_eq!(w.pool.get_config().status, 0);
+    assert_eq!(w.book.quote().units_to_cover, TARGET);
+
+    // Covered to the last unit it closes, and the maker can make good for just that.
+    let w = World::new();
+    let (m, id) = w.maker(100_000, 9900000);
+    w.bind();
+    tiny(&w);
+    assert_eq!(w.pool.get_config().status, 4);
+    w.quote.mint(&m, &(10 * ONE));
+    let other = w.book.try_commit(&m, &ONE, &9800000);
+    assert_eq!(other, Err(Ok(Error::TooSmall.into())), "only at the price already promised");
+    assert_eq!(w.book.commit(&m, &ONE, &9900000), id);
+    assert_eq!(w.book.commitments().len(), 1);
+    w.book.reopen();
+    assert_eq!(w.pool.get_config().status, 0);
+}
+
+#[test]
+fn adding_to_a_promise_keeps_fees_and_cash_right() {
+    let w = World::new();
+    w.book.fund_fees(&w.operator, &(10_000 * ONE));
+    let (m, id) = w.maker(50_000, ONE);
+    w.pass(365 * 86_400 / 10); // 200 on 50k
+    w.quote.mint(&m, &(50_000 * ONE));
+    assert_eq!(w.book.commit(&m, &(50_000 * ONE), &ONE), id);
+    w.pass(365 * 86_400 / 10); // 400 on 100k
+    assert!((w.book.claimable(&m).quote - 600 * ONE).abs() < 100);
+    assert_eq!(w.book.try_commit(&m, &0, &ONE), Err(Ok(Error::BadAmount.into())));
+    w.book.give_notice(&id);
+    w.quote.mint(&m, &(10_000 * ONE));
+    assert_ne!(w.book.commit(&m, &(10_000 * ONE), &ONE), id, "a leaving promise is left alone");
+    w.assert_solvent(&[m]);
+}
+
+/// The best promises are used first, so the price for other loans can move towards the lower ones.
+/// It never passes the lowest promise there is, which is at least `min_price`.
+#[test]
+fn a_liquidation_lowers_the_price_no_further_than_the_lowest_promise() {
+    let w = World::new();
+    w.maker(50_000, 9900000);
+    w.maker(50_000, 9000000);
+    w.bind();
+    let who = w.borrower(&w.pool, 60_000 * ONE, 50_000 * ONE);
+    w.market_falls(30_000);
+    w.auction(&who, 100);
+    w.pass(201 * 5);
+    w.book.settle(&Address::generate(&w.e), &who, &100);
+    let q = w.book.quote();
+    assert_eq!(q.units_covered, q.units_to_cover);
+    assert_eq!(q.committed_price, 9000000);
 }
 
 // ---- Price ----
@@ -657,7 +831,9 @@ impl Rng {
 /// 1. the pool never values the collateral above the cash bound to buy it;
 /// 2. the contract can always pay everyone it owes;
 /// 3. a loan liquidated within a quarter of the notice period of turning unhealthy can always be
-///    settled in full once its auction has fully opened.
+///    settled in full once its auction has fully opened;
+/// 4. however old the auction is by then, the borrower gets nothing back before the whole debt is
+///    paid, to the pool or to its backstop.
 fn random_history(seed: u64) -> u32 {
     let w = World::new();
     let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
@@ -697,6 +873,11 @@ fn random_history(seed: u64) -> u32 {
                     let who = w.borrower(&w.pool, (500 + r.below(room as u64 - 500) as i128) * ONE, 0);
                     let mine = w.pool.get_positions(&who).collateral.get(0).unwrap();
                     let debt = mine * w.price() / ONE * 9 / 10 * (80 + r.below(20) as i128) / 100;
+                    if r.below(3) == 0 {
+                        let some = 10 + r.below(3) as i128 * 50 * ONE;
+                        w.quote.mint(&who, &some);
+                        w.submit(&w.pool, &who, SUPPLY_COLLATERAL, &w.quote.address, some);
+                    }
                     if debt > 0 && w.can_borrow(&w.pool, &who, debt) {
                         loans.push(who);
                     }
@@ -715,15 +896,31 @@ fn random_history(seed: u64) -> u32 {
 
         // Liquidate whoever Blend says can be.
         loans.retain(|who| {
-            let (b, l) = (w.quote.address.clone(), w.asset.address.clone());
-            let opened =
-                w.pool.try_new_auction(&0, who, &vec![&w.e, b], &vec![&w.e, l], &100).is_ok();
+            let (q, a) = (w.quote.address.clone(), w.asset.address.clone());
+            let p = w.pool.get_positions(who);
+            let lot =
+                if p.collateral.len() == 2 { vec![&w.e, a, q.clone()] } else { vec![&w.e, a] };
+            let opened = w.pool.try_new_auction(&0, who, &vec![&w.e, q], &lot, &100).is_ok();
             if !opened {
                 return true;
             }
-            w.pass(201 * 5);
-            let s = w.book.try_settle(&Address::generate(&w.e), who, &100);
-            assert!(s.is_ok(), "seed {seed}: could not settle: {s:?}");
+            // Mostly in time, sometimes late, sometimes in two parts.
+            let late = if r.below(3) == 0 { r.below(300) } else { 0 };
+            w.pass((201 + late) * 5);
+            let owed = p.liabilities.get(1).unwrap()
+                * w.pool.get_reserve(&w.quote.address).data.d_rate
+                / 1_000_000_000_000;
+            let own = p.collateral.get(1).unwrap_or(0);
+            let (mut paid, mut returned) = (own, 0);
+            let parts: &[u32] = if r.below(3) == 0 { &[37, 100] } else { &[100] };
+            for part in parts {
+                let s = w.book.try_settle(&Address::generate(&w.e), who, part);
+                assert!(s.is_ok(), "seed {seed}, {late} late: could not settle: {s:?}");
+                let s = s.unwrap().unwrap();
+                paid += s.cost + s.made_up;
+                returned += s.returned;
+            }
+            assert!(returned == 0 || paid >= owed - ONE, "seed {seed}: {paid} of {owed}");
             assert!(w.pool.get_positions(who).liabilities.is_empty());
             people.push(who.clone());
             settled += 1;

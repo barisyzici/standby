@@ -102,37 +102,62 @@ fn calling_order(book: &Vec<Commitment>) -> [u32; crate::MAX_COMMITMENTS as usiz
     order
 }
 
-/// Raise `cash` by selling to bound makers at the prices they promised. Returns the purchases by
-/// position in the book and the units they add up to, or `None` if the makers cannot pay that much.
+/// Raise `cash` by selling at most `limit` units to bound makers at the prices they promised.
+/// Returns the purchases by position in the book, their units and the cash raised. That is less than
+/// asked for when the makers or the units run out.
 pub fn raise(
     book: &Vec<Commitment>,
     cash: i128,
+    limit: i128,
     unit_scale: i128,
     now: u64,
     notice: u64,
-) -> Option<([Purchase; crate::MAX_COMMITMENTS as usize], i128)> {
+) -> ([Purchase; crate::MAX_COMMITMENTS as usize], i128, i128) {
     let mut buys = [Purchase { units: 0, paid: 0 }; crate::MAX_COMMITMENTS as usize];
     let mut left = cash;
     let mut units = 0;
     for i in calling_order(book).into_iter().take(book.len() as usize) {
-        if left == 0 {
+        if left == 0 || units == limit {
             break;
         }
         let c = book.get_unchecked(i);
         if !is_bound(&c, now, notice) {
             continue;
         }
-        let buy = if c.cash <= left {
+        let mut buy = if c.cash <= left {
             Purchase { units: c.units, paid: c.cash }
         } else {
             let units = mul_div_ceil(left, unit_scale, c.price).min(c.units);
             Purchase { units, paid: left }
         };
+        if buy.units > limit - units {
+            let units = limit - units;
+            buy = Purchase { units, paid: mul_div_floor(units, c.price, unit_scale) };
+        }
         buys[i as usize] = buy;
         units += buy.units;
         left -= buy.paid;
     }
-    (left == 0).then_some((buys, units))
+    (buys, units, cash - left)
+}
+
+/// Blend's auctions move by half a percent a ledger, in 7 decimals: collateral on offer grows for
+/// 200 ledgers, then the debt to take over shrinks for 200. These two follow its rounding exactly.
+const STEP: i128 = 50_000;
+const WHOLE: i128 = 10_000_000;
+
+/// Of `debt`, what a fill of `percent` takes over after `age` ledgers, and what Blend lets off.
+pub fn auction_debt(debt: i128, percent: u32, age: u32) -> (i128, i128) {
+    let part = mul_div_ceil(debt, percent as i128 * 100_000, WHOLE);
+    let let_off = age.clamp(200, 400) as i128 - 200;
+    let due = mul_div_ceil(part, WHOLE - let_off * STEP, WHOLE);
+    (due, part - due)
+}
+
+/// Of `lot`, what a fill of `percent` brings after `age` ledgers.
+pub fn auction_lot(lot: i128, percent: u32, age: u32) -> i128 {
+    let part = mul_div_floor(lot, percent as i128 * 100_000, WHOLE);
+    mul_div_floor(part, age.min(200) as i128 * STEP, WHOLE)
 }
 
 /// Cash behind promises that can still be called on.

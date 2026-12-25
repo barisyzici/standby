@@ -1,27 +1,27 @@
 {
   "network": "testnet",
-  "finished": "2026-12-25T12:28:58.282Z",
+  "finished": "2026-12-25T15:14:49.701Z",
   "contracts": {
-    "standby": "CC3NC7JZVQKZ6WWDENEKCCJBLOCQDPXHX3PXODVGNKL7MULODAJZH2ZH",
-    "market": "CAS7XQM2W7RXF3GBNQNIHLBZRCHBEQ7V2Q77MXWBABZXCZTKKTPOXVEV",
-    "bond": "CBM3TCDO6FWB3M7H6GEAMUZLL5IX75PB345CE73UJGRBKAUFJK76S74Y",
-    "usdc": "CCXXO5XYSGR2LAXZMECBPT7V3EJXTDOK2DCW5XU5XGTQ6IGUU4T4M2CK",
-    "guardedPool": "CCCC46YENSUBZO42NGBZCJULL5I4DAEZW3BF2IMIAGBMCAKM5KPWLQ6J",
-    "plainPool": "CANGQPGVQ6VEYBG4GLLYGAYPYKGTYYOJAG6M2R2UBO7HVUKDMOQHXQ2H",
-    "factory": "CDYQJZWSNGZNEMVFGCQRSXKPPEUPLES5LVNLPSQTXGF32ORFY6VVHW3J",
-    "backstop": "CBDJ753KY3FE2QBEI3UOF4RML5W73ERISNVX7GJ7NKXWKZVL5KZQWTO6",
-    "comet": "CDVJP44NEOIKJOTWE2RTJGZP6ZNAOHXYYCDLI5FYUARBWH75VKA5ITU7",
-    "blnd": "CCWPEMX454X7URDQ2XZZQPK6YCWJM5YEZYNVB4AWPDDKMUXS3OWZCJFQ"
+    "standby": "CBXAA3FEJGWUHHE66643DAFR7X6HX4LABDOFFONQHUABB536RBL3OCMG",
+    "market": "CB5WPJYIXLFUXLZOMNEYR5UVXXYGGSSXZJQSBF6RPYVXX76EZO6VDFFF",
+    "bond": "CCD4C7NQA2LRJ7RFDSHH6NOJI2URBGHS3ASR7YHSFOQZ6CTZYK7TID4K",
+    "usdc": "CBPMIW6CPTUX67GUSKOGKGF62CX6KQB6MECRLARCXCJTOXNSKTKRPOKP",
+    "guardedPool": "CC4OM2HTE55HOMG7EGX7OOTPG3SKBYPMURQXAY2IY2CZ432K4GEWN4G3",
+    "plainPool": "CBBNYSE65FHCSPS7UPN3MZTEYYMMKFEYTQ5WUUJ2OI3QP44GGQPSL4AO",
+    "factory": "CAPTEMCAOT6JOOEE6PVUPQON5TITPQU5X4HO5UGZUDP2IEAYFLE3WKOH",
+    "backstop": "CBMR55KJ63LEHCIVAHQQ5O3GEUIS6UYRAS2TI47VQQZ42YJGVLH3BE2L",
+    "comet": "CASFCPN5FLYW74ZEHXKQ7J733YNEFX6NNPCXRAGGAMBWIPGP754WHWV7",
+    "blnd": "CARCQBJ4U6PNZWYXELG3VUJDON2I4MNJ2B4XYWIMT2DRDXOCF7TRP6DS"
   },
   "wasm": {
-    "standby": "0f5cf9a9fbc27d50911bcd95e3fbff75c321d20e9fd90aa2a98a8bc972aa2a61",
+    "standby": "a0909e21db01c8c21d90b9cbe44cf24ef9314e1ce6a2e39ba314b44a3386a502",
     "market": "4149fcb44f518bec9b176e1748cb78039eae8588cbe09134fef9f1010a927b2f",
     "token": "f9536391f03f96d35fbb29a0ed20c3ea8f35d6bdc0875f12539a29b0e9800a62",
     "blendPool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
   },
   "accounts": {
-    "attacker": "GBS6VUUS5QIYGSPIS7GPWEHTGUJ64MW44YDRF5JDYIKJPYDOQNYWK6V3",
-    "ada": "GCX2ZWRNCXAXJ5M3ODB5D33TBCAFBE4266UGI3VOQ6KIPEIEBF6SHYKB"
+    "attacker": "GBT7N7BRZDPUY74P5C4LJ2ORW6AFOADJ4PB6E2CXC4JBDE6OM5KNP2RR",
+    "ada": "GB7TGI4QEVG7MBE52G5XIOUJDVQEDQUO6WKHH54X7C6T532BHR5YGART"
   },
   "observed": {
     "spikedMarket": 106.0899766,
@@ -35,82 +35,82 @@
     {
       "key": "fund",
       "text": "The pool operator funds the makers’ commitment fees with 1,000 dUSD",
-      "tx": "f5b566f031ffebed2e90e15a326e9d7322419abe96dcad1b78dd38435df10a19"
+      "tx": "eea30facb95ae3eef49f4b38c72b40ef1428541adb165f04b2b059a9cfcec85b"
     },
     {
       "key": "commit1",
       "text": "Maker 1 locks 59,400 dUSD: will buy 60,000 tBOND at 0.99",
-      "tx": "051e9ec0a519d9af0d116883e376750cccca41f72c1f0ba955d355c19adaa899"
+      "tx": "9adbe508a74fc05b86e1f1add318c4939dbdbc1024160dbb8b7b86bff3c20319"
     },
     {
       "key": "commit2",
       "text": "Maker 2 locks 38,800 dUSD: will buy 40,000 tBOND at 0.97",
-      "tx": "dfb45eda98cd53207761cbded75cbe7f72ea70d1be1c49d81efa30ee34b06907"
+      "tx": "ac00328093801801f6756e4feebc851113f8ec61de2d0b1fdbae89c96caa2d38"
     },
     {
       "key": "bind",
       "text": "Standby becomes the pool’s admin: its limits can no longer be changed",
-      "tx": "9583cbd320f4944c4dfee54139ed26c10a35d0ae282cc7b12b84d303494b8e56"
+      "tx": "0766f6f2d760d68f21163b27e285a6ad3d0e48bd724b244d106b4669ee183553"
     },
     {
       "key": "loan",
       "text": "Ada borrows 5,000 dUSD against 20,000 tBOND from the Standby pool",
-      "tx": "cc97554a698e8d39837ac693fffa1fe6ded0f82a4fa40884953ebf1807493784"
+      "tx": "4a732e3145b68ff58087bc104d66f7a56ca1e2c3cacc92d7db926bcec974755d"
     },
     {
       "key": "walk",
       "text": "The market’s only maker withdraws 99.99% of its liquidity",
-      "tx": "23bd244a59f4eadf92130fb403779131aa3ce7c215ebcff2118b54f769f2253a"
+      "tx": "e6aaf0c7a6b77d73fc3d5586ac04546abe528ba7ed8e8f65ae128d3085ad3aa9"
     },
     {
       "key": "spike",
       "text": "The attacker buys tBOND for 4.65 dUSD",
-      "tx": "f6d79ac069cf44ea2b24651345c373f1432b4e7761f9c45d7effeccbf4c754b4"
+      "tx": "26dfd131d30132ebe3ec6965b2fe1bc236dcb35de4361076b261c5b8312e636f"
     },
     {
       "key": "drain",
       "text": "PLAIN POOL: 400,000 dUSD borrowed against 5,000 tBOND worth about 5,000",
-      "tx": "678864953b6e61f7a73251776d623b792323a8a6f19d2ea105deec2b0e2b15ca"
+      "tx": "4b0d9e1d48c689c5be7858ec6e6826905e4132de1349665a54da7f537837e825"
     },
     {
       "key": "refused",
       "text": "STANDBY POOL: the same loan is refused by Blend (#1205, unhealthy position)",
-      "tx": "816aa3a0cf0031c9d1d72c666b903b671909aded1a23857292f8742f0ff6a4be"
+      "tx": "0ec6ef7123a7024582c21732fb9cf490f115a3f1a694545da0027934c871284f"
     },
     {
       "key": "honest",
       "text": "STANDBY POOL: 4,400 dUSD against the same collateral is fine; it is repaid at once",
-      "tx": "6d84646bcbf7dba3046bd60bc00f52c55c29ef0ecd786a712523aae0329aa073"
+      "tx": "c37c2dfc751ba35a241e46e73de319df5177e9a9021d1ad989e7bb28520d4ab7"
     },
     {
       "key": "crash",
       "text": "The thin market now collapses: 0.95 tBOND sold",
-      "tx": "5ede90c9ce2681807d27f749e1b40a760f69606ed85c237c59b2b621e1348c3a"
+      "tx": "33dbaf870e9190e8062333b62da1723edb176efb7a6df782ad2fe49757c053df"
     },
     {
       "key": "auction",
       "text": "Ada’s loan is unhealthy: the keeper opens Blend’s liquidation auction",
-      "tx": "202f229f41055ad37515cfd06718fc1866acb1bb43dd77a7897d216c36ee04a0"
+      "tx": "a7ab02b5e843871d2696376cb52a775a9263fdf5059c2d3809cb24c6745c6d9f"
     },
     {
       "key": "settle",
       "text": "The keeper settles: makers’ cash repays the pool in one transaction",
-      "tx": "a8f117d640755b34daa0bcdef7f6ff5327dc43b1e6ef66f57777d25b45f2b7ab"
+      "tx": "c654b93cfee8c91a5889374889ad406498060eb2887769625383efd6292e16f2"
     },
     {
       "key": "claim",
       "text": "Maker 1 collects its tBOND",
-      "tx": "15133bb9d31b5a8a25b47bcd39a78442c74bcd4f584dba3eee7d7488bf146f70"
+      "tx": "5b42ed6de60146767f63a7b0e7c475d17e392741125716055b824147e5c36162"
     },
     {
       "key": "refill",
       "text": "Maker 3 locks 19,800 dUSD to replace the cash that was used",
-      "tx": "794e395216395e4370adce983e7a1e727f395b0771dd982841d468ccc490a3a9"
+      "tx": "6acb0c656c730ee3ea6e883e99dacc7cc93d1a52dfca518eb65268a8f647702f"
     },
     {
       "key": "reopen",
       "text": "The pool, closed since the liquidation, opens again",
-      "tx": "8c131a69582494801f4d8a11e8dabc6881c1614d5c0c2cb12bae6784b241265b"
+      "tx": "cb2dbd2157b00511dc6577331d44b2cc242ce6a189c6ce37b29efc8a8d3d3fd7"
     }
   ]
 }

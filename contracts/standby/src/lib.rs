@@ -109,6 +109,7 @@ pub struct Settled {
     pub cost: i128,
     pub bounty: i128,
     pub returned: i128,
+    pub made_up: i128,
 }
 
 #[contract]
@@ -190,12 +191,10 @@ impl Standby {
             Self::pool(e.clone()).unwrap_or_else(|| panic_with_error!(&e, Error::PoolNotBound));
         let mut t = load_totals(&e);
         let book = load_book(&e);
-        let (before, _, _) = Self::committed(&e, &terms, &t, &book);
-        t.filled_units = 0;
-        let (after, covered, units) = Self::committed(&e, &terms, &t, &book);
-        if covered < units || after < before - before / 100 {
+        if !Self::covers_target(&e, &terms, &t, &book) {
             panic_with_error!(&e, Error::NotCovered);
         }
+        t.filled_units = 0;
         save_totals(&e, &t);
         blend_pool::Client::new(&e, &pool).set_status(&POOL_ACTIVE);
     }
@@ -235,23 +234,45 @@ impl Standby {
     // ---- Makers ----
 
     /// Promise to buy `units` at `price` and lock the cash for it. Returns the commitment id.
+    ///
+    /// Promising again at the same price adds to the promise already standing, by any amount. So a
+    /// maker can make good at once for the little that a small liquidation used up.
     pub fn commit(e: Env, maker: Address, units: i128, price: i128) -> u32 {
         maker.require_auth();
         let terms = Self::terms(e.clone());
         if price < terms.min_price {
             panic_with_error!(&e, Error::PriceTooLow);
         }
-        if units < mul_div_ceil(terms.target_units, 1, MIN_COMMITMENT_FRACTION) {
-            panic_with_error!(&e, Error::TooSmall);
+        if units <= 0 {
+            panic_with_error!(&e, Error::BadAmount);
         }
         let mut t = Self::accrue(&e);
         let mut book = load_book(&e);
+        let cash = mul_div_ceil(units, price, scales(&e).0);
+
+        let same = |c: &Commitment| c.maker == maker && c.price == price && c.notice_at == 0;
+        if let Some(at) = book.iter().position(|c| same(&c)) {
+            let mut c = book.get_unchecked(at as u32);
+            credit_fee(&e, &mut c, &t);
+            c.units += units;
+            c.cash += cash;
+            let id = c.id;
+            book.set(at as u32, c);
+            save_book(&e, &book);
+            save_totals(&e, &t);
+            Self::quote_token(&e).transfer(&maker, e.current_contract_address(), &cash);
+            Committed { maker, id, units, price }.publish(&e);
+            return id;
+        }
+
+        if units < mul_div_ceil(terms.target_units, 1, MIN_COMMITMENT_FRACTION) {
+            panic_with_error!(&e, Error::TooSmall);
+        }
         release_expired(&e, &mut book, terms.notice_secs);
         if book.len() >= MAX_COMMITMENTS {
             panic_with_error!(&e, Error::BookFull);
         }
 
-        let cash = mul_div_ceil(units, price, scales(&e).0);
         let id = t.next_id;
         t.next_id += 1;
         let fee_index = t.fee_index;
@@ -351,6 +372,10 @@ impl Standby {
     /// collateral to pay for it, each at the price it promised, the caller gets the bounty and the
     /// rest of the collateral is set aside for the borrower. It fails, changing nothing, while the
     /// auction offers too little collateral for that.
+    ///
+    /// Blend lets off more and more of the debt once an auction is 200 ledgers old. The borrower
+    /// must not gain from that, or it would pay to wait: collateral left over first makes up for
+    /// what was let off, and that money goes to the pool's backstop, which bears unpaid debt.
     pub fn settle(e: Env, keeper: Address, borrower: Address, percent: u32) -> Settlement {
         keeper.require_auth();
         let terms = Self::terms(e.clone());
@@ -360,14 +385,21 @@ impl Standby {
         let now = e.ledger().timestamp();
         let budget = book::bound_cash(&book, now, terms.notice_secs);
 
-        let (received, cost) = Self::fill_auction(&e, &terms, &pool, &borrower, percent, budget);
-        let bounty = mul_div_floor(cost, terms.bounty_bps as i128, BPS).min(budget - cost);
-        let (buys, units) =
-            book::raise(&book, cost + bounty, scales(&e).0, now, terms.notice_secs)
-                .unwrap_or_else(|| panic_with_error!(&e, Error::NotEnoughBuyers));
-        if units > received {
-            panic_with_error!(&e, Error::AuctionTooDear);
+        let fill = Self::fill_auction(&e, &terms, &pool, &borrower, percent, budget);
+        let (received, cost) = (fill.received, fill.cost);
+        // Stablecoin the borrower had put up covers what was let off before collateral is sold for it.
+        let from_spare = fill.spare.min(fill.let_off);
+        let let_off = fill.let_off - from_spare;
+        let bounty = mul_div_floor(cost + let_off, terms.bounty_bps as i128, BPS).min(budget - cost);
+        let wanted = (cost + bounty + let_off).min(budget);
+        let (buys, units, paid) =
+            book::raise(&book, wanted, received, scales(&e).0, now, terms.notice_secs);
+        if received == 0 || paid < cost + bounty {
+            let error =
+                if units < received { Error::NotEnoughBuyers } else { Error::AuctionTooDear };
+            panic_with_error!(&e, error);
         }
+        let made_up = from_spare + paid - cost - bounty;
 
         let mut t = Self::accrue(&e);
         for i in (0..book.len()).rev() {
@@ -392,19 +424,30 @@ impl Standby {
             }
         }
         let returned = received - units;
-        add_credit(&e, &borrower, 0, returned);
-        // This collateral left the pool, so it needs no buyer: loans still open keep their price.
-        // Room for new collateral comes back only with new makers. Until then the pool is closed
-        // to deposits and borrowing, or two loans could lean on the same cash.
+        add_credit(&e, &borrower, fill.spare - from_spare, returned);
+        let pool = blend_pool::Client::new(&e, &pool);
+        if made_up > 0 {
+            Self::quote_token(&e).transfer(&e.current_contract_address(), &pool.address, &made_up);
+            // Books the money to the backstop. While the pool is closed Blend refuses; then anyone
+            // can call `gulp` once it is open again.
+            let _ = pool.try_gulp(&terms.quote);
+        }
+        // This collateral left the pool, so it needs no buyer. If the makers who are left cover the
+        // whole target again, that is all. Otherwise the pool closes to deposits and borrowing
+        // until others take their place, or two loans could lean on the same cash.
         t.filled_units += received;
+        if Self::covers_target(&e, &terms, &t, &book) {
+            t.filled_units = 0;
+        } else {
+            pool.set_status(&POOL_FROZEN);
+        }
         save_book(&e, &book);
         save_totals(&e, &t);
-        blend_pool::Client::new(&e, &pool).set_status(&POOL_FROZEN);
         if bounty > 0 {
             Self::quote_token(&e).transfer(&e.current_contract_address(), &keeper, &bounty);
         }
-        Settled { borrower, keeper, units, cost, bounty, returned }.publish(&e);
-        Settlement { units, cost, bounty, returned }
+        Settled { borrower, keeper, units, cost, bounty, returned, made_up }.publish(&e);
+        Settlement { units, cost, bounty, returned, made_up }
     }
 
     // ---- SEP-40: what the pool reads ----
@@ -545,6 +588,15 @@ impl Standby {
         (mul_div_floor(value, scale, units), covered, units)
     }
 
+    /// Whether the makers present cover the whole target, liquidated part included, without lowering
+    /// the committed price by more than 1%.
+    fn covers_target(e: &Env, terms: &Terms, t: &Totals, book: &Vec<Commitment>) -> bool {
+        let (before, _, _) = Self::committed(e, terms, t, book);
+        let whole = Totals { filled_units: 0, ..t.clone() };
+        let (after, covered, units) = Self::committed(e, terms, &whole, book);
+        covered >= units && after >= before - before / 100
+    }
+
     /// Totals with the fee index brought up to now. Pays only what the pot holds.
     fn accrue(e: &Env) -> Totals {
         let mut t = load_totals(e);
@@ -562,8 +614,7 @@ impl Standby {
         t
     }
 
-    /// Take over part of the auction, repay its debt, withdraw its collateral. Returns what
-    /// actually moved, measured on token balances, as (units received, quote spent).
+    /// Take over part of the auction, repay its debt and withdraw its collateral.
     fn fill_auction(
         e: &Env,
         terms: &Terms,
@@ -571,36 +622,69 @@ impl Standby {
         borrower: &Address,
         percent: u32,
         budget: i128,
-    ) -> (i128, i128) {
+    ) -> Fill {
         let here = e.current_contract_address();
         let asset = token::TokenClient::new(e, &terms.asset);
         let quote = token::TokenClient::new(e, &terms.quote);
+        let pool = blend_pool::Client::new(e, pool);
         let (asset_before, quote_before) = (asset.balance(&here), quote.balance(&here));
 
+        // Blend rejects a request that has nothing to do, so ask only for what this fill brings.
+        // A borrower may have put up stablecoin besides the collateral, and that comes along too.
+        let auction = pool.get_auction(&0, borrower);
+        let age = e.ledger().sequence().saturating_sub(auction.block);
+        let debt = auction.bid.get(terms.quote.clone()).unwrap_or(0);
+        let (due, let_off) = book::auction_debt(debt, percent, age);
+        let comes = |token: &Address| {
+            book::auction_lot(auction.lot.get(token.clone()).unwrap_or(0), percent, age) > 0
+        };
         let request = |request_type: u32, address: &Address, amount: i128| blend_pool::Request {
             request_type,
             address: address.clone(),
             amount,
         };
-        quote.approve(&here, pool, &budget, &e.ledger().sequence());
+        let mut requests = vec![e, request(FILL_USER_LIQUIDATION, borrower, percent as i128)];
         // Blend caps the repayment at the debt and the withdrawal at the position.
-        let left = blend_pool::Client::new(e, pool).submit_with_allowance(
-            &here,
-            &here,
-            &here,
-            &vec![
-                e,
-                request(FILL_USER_LIQUIDATION, borrower, percent as i128),
-                request(REPAY, &terms.quote, budget),
-                request(WITHDRAW_COLLATERAL, &terms.asset, i64::MAX as i128),
-            ],
-        );
-        quote.approve(&here, pool, &0, &e.ledger().sequence());
+        if due > 0 {
+            requests.push_back(request(REPAY, &terms.quote, budget));
+        }
+        for token in [&terms.asset, &terms.quote] {
+            if comes(token) {
+                requests.push_back(request(WITHDRAW_COLLATERAL, token, i64::MAX as i128));
+            }
+        }
+
+        quote.approve(&here, &pool.address, &budget, &e.ledger().sequence());
+        let left = pool.submit_with_allowance(&here, &here, &here, &requests);
+        quote.approve(&here, &pool.address, &0, &e.ledger().sequence());
         if !left.liabilities.is_empty() || !left.collateral.is_empty() || !left.supply.is_empty() {
             panic_with_error!(e, Error::ForeignPosition);
         }
-        (asset.balance(&here) - asset_before, quote_before - quote.balance(&here))
+        // Measured on balances: what actually moved.
+        let spent = quote_before - quote.balance(&here);
+        Fill {
+            received: asset.balance(&here) - asset_before,
+            cost: spent.max(0),
+            spare: (-spent).max(0),
+            let_off: if let_off > 0 {
+                mul_div_ceil(let_off, pool.get_reserve(&terms.quote).data.d_rate, INDEX_SCALE)
+            } else {
+                0
+            },
+        }
     }
+}
+
+/// What taking over an auction moved.
+struct Fill {
+    /// Collateral received.
+    received: i128,
+    /// Quote the makers have to come up with.
+    cost: i128,
+    /// Quote received beyond the debt, when the borrower had put up stablecoin too.
+    spare: i128,
+    /// Debt that Blend let off because the auction was old.
+    let_off: i128,
 }
 
 /// Free the slots of makers whose notice has run out; their cash waits for them in `claim`.

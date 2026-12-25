@@ -13,4 +13,6 @@
 | Lenders are repaid and the borrower keeps the rest | `settle`, `book::raise` | `liquidation_is_paid_by_makers_and_lenders_are_whole` |
 | Commitments are spent only in liquidations | `settle`, `fill_auction` | `makers_cannot_be_used_up_outside_a_liquidation` |
 | No second loan leans on the same cash | `settle`, `reopen` | `pool_closes_after_a_fill_until_buyers_are_replaced` |
+| A borrower cannot block a settlement or profit from a late one | `fill_auction`, `settle` | `stablecoin_collateral_cannot_block_a_settlement`, `a_borrower_gains_nothing_by_waiting_out_the_auction` |
+| A tiny liquidation does not close a covered pool | `covers_target`, `commit` | `a_tiny_liquidation_does_not_close_a_covered_pool` |
 | The pool's limits are final | `bind_pool` | `bind_checks_the_pool_and_takes_it_over` |

@@ -109,6 +109,8 @@ pub struct Settlement {
     pub bounty: i128,
     /// Collateral left over, set aside for the borrower.
     pub returned: i128,
+    /// Paid to the backstop for debt that Blend let off because the auction was old.
+    pub made_up: i128,
 }
 
 #[contracttype]
@@ -142,7 +144,7 @@ pub enum Error {
     CapAboveTarget = 13,
     /// The collateral must not be borrowable.
     AssetBorrowable = 14,
-    /// The auction includes assets this book does not deal in.
+    /// Taking over the auction left something behind that this book cannot clear.
     ForeignPosition = 15,
     /// The bound makers do not have enough cash for this much debt.
     NotEnoughBuyers = 16,

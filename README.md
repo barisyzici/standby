@@ -32,26 +32,26 @@ Two Blend v2 pools run Blend's own code with the same limits. Only the price sou
 <!-- run:start -->
 | Step | Transaction |
 |---|---|
-| The pool operator funds the makers’ commitment fees with 1,000 dUSD | [f5b566f0](https://stellar.expert/explorer/testnet/tx/f5b566f031ffebed2e90e15a326e9d7322419abe96dcad1b78dd38435df10a19) |
-| Maker 1 locks 59,400 dUSD: will buy 60,000 tBOND at 0.99 | [051e9ec0](https://stellar.expert/explorer/testnet/tx/051e9ec0a519d9af0d116883e376750cccca41f72c1f0ba955d355c19adaa899) |
-| Maker 2 locks 38,800 dUSD: will buy 40,000 tBOND at 0.97 | [dfb45eda](https://stellar.expert/explorer/testnet/tx/dfb45eda98cd53207761cbded75cbe7f72ea70d1be1c49d81efa30ee34b06907) |
-| Standby becomes the pool’s admin: its limits can no longer be changed | [9583cbd3](https://stellar.expert/explorer/testnet/tx/9583cbd320f4944c4dfee54139ed26c10a35d0ae282cc7b12b84d303494b8e56) |
-| Ada borrows 5,000 dUSD against 20,000 tBOND from the Standby pool | [cc97554a](https://stellar.expert/explorer/testnet/tx/cc97554a698e8d39837ac693fffa1fe6ded0f82a4fa40884953ebf1807493784) |
-| The market’s only maker withdraws 99.99% of its liquidity | [23bd244a](https://stellar.expert/explorer/testnet/tx/23bd244a59f4eadf92130fb403779131aa3ce7c215ebcff2118b54f769f2253a) |
-| The attacker buys tBOND for 4.65 dUSD | [f6d79ac0](https://stellar.expert/explorer/testnet/tx/f6d79ac069cf44ea2b24651345c373f1432b4e7761f9c45d7effeccbf4c754b4) |
-| PLAIN POOL: 400,000 dUSD borrowed against 5,000 tBOND worth about 5,000 | [67886495](https://stellar.expert/explorer/testnet/tx/678864953b6e61f7a73251776d623b792323a8a6f19d2ea105deec2b0e2b15ca) |
-| STANDBY POOL: the same loan is refused by Blend (#1205, unhealthy position) | [816aa3a0](https://stellar.expert/explorer/testnet/tx/816aa3a0cf0031c9d1d72c666b903b671909aded1a23857292f8742f0ff6a4be) |
-| STANDBY POOL: 4,400 dUSD against the same collateral is fine; it is repaid at once | [6d84646b](https://stellar.expert/explorer/testnet/tx/6d84646bcbf7dba3046bd60bc00f52c55c29ef0ecd786a712523aae0329aa073) |
-| The thin market now collapses: 0.95 tBOND sold | [5ede90c9](https://stellar.expert/explorer/testnet/tx/5ede90c9ce2681807d27f749e1b40a760f69606ed85c237c59b2b621e1348c3a) |
-| Ada’s loan is unhealthy: the keeper opens Blend’s liquidation auction | [202f229f](https://stellar.expert/explorer/testnet/tx/202f229f41055ad37515cfd06718fc1866acb1bb43dd77a7897d216c36ee04a0) |
-| The keeper settles: makers’ cash repays the pool in one transaction | [a8f117d6](https://stellar.expert/explorer/testnet/tx/a8f117d640755b34daa0bcdef7f6ff5327dc43b1e6ef66f57777d25b45f2b7ab) |
-| Maker 1 collects its tBOND | [15133bb9](https://stellar.expert/explorer/testnet/tx/15133bb9d31b5a8a25b47bcd39a78442c74bcd4f584dba3eee7d7488bf146f70) |
-| Maker 3 locks 19,800 dUSD to replace the cash that was used | [794e3952](https://stellar.expert/explorer/testnet/tx/794e395216395e4370adce983e7a1e727f395b0771dd982841d468ccc490a3a9) |
-| The pool, closed since the liquidation, opens again | [8c131a69](https://stellar.expert/explorer/testnet/tx/8c131a69582494801f4d8a11e8dabc6881c1614d5c0c2cb12bae6784b241265b) |
+| The pool operator funds the makers’ commitment fees with 1,000 dUSD | [eea30fac](https://stellar.expert/explorer/testnet/tx/eea30facb95ae3eef49f4b38c72b40ef1428541adb165f04b2b059a9cfcec85b) |
+| Maker 1 locks 59,400 dUSD: will buy 60,000 tBOND at 0.99 | [9adbe508](https://stellar.expert/explorer/testnet/tx/9adbe508a74fc05b86e1f1add318c4939dbdbc1024160dbb8b7b86bff3c20319) |
+| Maker 2 locks 38,800 dUSD: will buy 40,000 tBOND at 0.97 | [ac003280](https://stellar.expert/explorer/testnet/tx/ac00328093801801f6756e4feebc851113f8ec61de2d0b1fdbae89c96caa2d38) |
+| Standby becomes the pool’s admin: its limits can no longer be changed | [0766f6f2](https://stellar.expert/explorer/testnet/tx/0766f6f2d760d68f21163b27e285a6ad3d0e48bd724b244d106b4669ee183553) |
+| Ada borrows 5,000 dUSD against 20,000 tBOND from the Standby pool | [4a732e31](https://stellar.expert/explorer/testnet/tx/4a732e3145b68ff58087bc104d66f7a56ca1e2c3cacc92d7db926bcec974755d) |
+| The market’s only maker withdraws 99.99% of its liquidity | [e6aaf0c7](https://stellar.expert/explorer/testnet/tx/e6aaf0c7a6b77d73fc3d5586ac04546abe528ba7ed8e8f65ae128d3085ad3aa9) |
+| The attacker buys tBOND for 4.65 dUSD | [26dfd131](https://stellar.expert/explorer/testnet/tx/26dfd131d30132ebe3ec6965b2fe1bc236dcb35de4361076b261c5b8312e636f) |
+| PLAIN POOL: 400,000 dUSD borrowed against 5,000 tBOND worth about 5,000 | [4b0d9e1d](https://stellar.expert/explorer/testnet/tx/4b0d9e1d48c689c5be7858ec6e6826905e4132de1349665a54da7f537837e825) |
+| STANDBY POOL: the same loan is refused by Blend (#1205, unhealthy position) | [0ec6ef71](https://stellar.expert/explorer/testnet/tx/0ec6ef7123a7024582c21732fb9cf490f115a3f1a694545da0027934c871284f) |
+| STANDBY POOL: 4,400 dUSD against the same collateral is fine; it is repaid at once | [c37c2dfc](https://stellar.expert/explorer/testnet/tx/c37c2dfc751ba35a241e46e73de319df5177e9a9021d1ad989e7bb28520d4ab7) |
+| The thin market now collapses: 0.95 tBOND sold | [33dbaf87](https://stellar.expert/explorer/testnet/tx/33dbaf870e9190e8062333b62da1723edb176efb7a6df782ad2fe49757c053df) |
+| Ada’s loan is unhealthy: the keeper opens Blend’s liquidation auction | [a7ab02b5](https://stellar.expert/explorer/testnet/tx/a7ab02b5e843871d2696376cb52a775a9263fdf5059c2d3809cb24c6745c6d9f) |
+| The keeper settles: makers’ cash repays the pool in one transaction | [c654b93c](https://stellar.expert/explorer/testnet/tx/c654b93cfee8c91a5889374889ad406498060eb2887769625383efd6292e16f2) |
+| Maker 1 collects its tBOND | [5b42ed6d](https://stellar.expert/explorer/testnet/tx/5b42ed6de60146767f63a7b0e7c475d17e392741125716055b824147e5c36162) |
+| Maker 3 locks 19,800 dUSD to replace the cash that was used | [6acb0c65](https://stellar.expert/explorer/testnet/tx/6acb0c656c730ee3ea6e883e99dacc7cc93d1a52dfca518eb65268a8f647702f) |
+| The pool, closed since the liquidation, opens again | [cb2dbd21](https://stellar.expert/explorer/testnet/tx/cb2dbd2157b00511dc6577331d44b2cc242ce6a189c6ce37b29efc8a8d3d3fd7) |
 
 After the attacker's trade the market said one tBOND was worth 106.09; Standby said 0.982. In the liquidation, makers bought 5075.76 tBOND and repaid 5000.00 dUSD while the market said 0.25.
 
-Contracts: Standby [`CC3NC7…H2ZH`](https://stellar.expert/explorer/testnet/contract/CC3NC7JZVQKZ6WWDENEKCCJBLOCQDPXHX3PXODVGNKL7MULODAJZH2ZH), Standby pool [`CCCC46…LQ6J`](https://stellar.expert/explorer/testnet/contract/CCCC46YENSUBZO42NGBZCJULL5I4DAEZW3BF2IMIAGBMCAKM5KPWLQ6J), plain pool [`CANGQP…XQ2H`](https://stellar.expert/explorer/testnet/contract/CANGQPGVQ6VEYBG4GLLYGAYPYKGTYYOJAG6M2R2UBO7HVUKDMOQHXQ2H), thin market [`CAS7XQ…XVEV`](https://stellar.expert/explorer/testnet/contract/CAS7XQM2W7RXF3GBNQNIHLBZRCHBEQ7V2Q77MXWBABZXCZTKKTPOXVEV).
+Contracts: Standby [`CBXAA3…OCMG`](https://stellar.expert/explorer/testnet/contract/CBXAA3FEJGWUHHE66643DAFR7X6HX4LABDOFFONQHUABB536RBL3OCMG), Standby pool [`CC4OM2…N4G3`](https://stellar.expert/explorer/testnet/contract/CC4OM2HTE55HOMG7EGX7OOTPG3SKBYPMURQXAY2IY2CZ432K4GEWN4G3), plain pool [`CBBNYS…L4AO`](https://stellar.expert/explorer/testnet/contract/CBBNYSE65FHCSPS7UPN3MZTEYYMMKFEYTQ5WUUJ2OI3QP44GGQPSL4AO), thin market [`CB5WPJ…DFFF`](https://stellar.expert/explorer/testnet/contract/CB5WPJYIXLFUXLZOMNEYR5UVXXYGGSSXZJQSBF6RPYVXX76EZO6VDFFF).
 <!-- run:end -->
 
 ## How it works
@@ -59,10 +59,10 @@ Contracts: Standby [`CC3NC7…H2ZH`](https://stellar.expert/explorer/testnet/con
 1. **Commit.** A maker promises to buy up to N units at price P and locks N × P in stablecoin. Buyers' terms are fixed at deployment: lowest price, notice period, fee.
 2. **Price.** Blend reads Standby as its oracle ([SEP-40](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0040.md)). The answer is the lower of the market price and the average the makers would pay for *all* the collateral the pool may hold. Units without a buyer count as zero. Pumping the market changes nothing.
 3. **Notice.** A maker who wants out stays bound for the whole notice period. Its weight in the price fades over the first three quarters, so borrowers see no cliff. During the last quarter it no longer counts but must still pay, which leaves liquidators time to act.
-4. **Settle.** When a loan fails, anyone can call `settle`. In one transaction Standby fills Blend's liquidation auction, repays the debt with makers' cash, gives the makers the collateral they bought at their own prices, pays the caller a bounty of 0.5%, and sets the rest of the collateral aside for the borrower.
-5. **Close and reopen.** Cash that was used is no longer there to back new loans, so the pool closes to deposits and borrowing until other makers replace it. Repaying and withdrawing always work.
+4. **Settle.** When a loan fails, anyone can call `settle`. In one transaction Standby fills Blend's liquidation auction, repays the debt with makers' cash, gives the makers the collateral they bought at their own prices, pays the caller a bounty of 0.5%, and sets the rest of the collateral aside for the borrower. Blend lets off part of the debt when an auction gets old; the leftover collateral makes up for that first, so a borrower gains nothing by waiting.
+5. **Close and reopen.** Cash that was used is no longer there to back new loans, so unless the remaining makers still cover the whole pool, it closes to deposits and borrowing until others step in. Makers can add to a standing promise by any amount. Repaying and withdrawing keep working, except for a loan already in liquidation.
 
-Makers' cash can be spent only through a liquidation in the pool it protects. Nobody can use it up beforehand by selling into it.
+Makers' cash can be spent only through a liquidation in the pool it protects. Nobody can sell into it directly.
 
 Blend is not modified. A pool picks its oracle when it is created, so this is for **new** pools. The pool's admin rights go to Standby, which can only close and reopen it: no one can raise its limits later.
 
@@ -72,18 +72,31 @@ Blend is not modified. A pool picks its oracle when it is created, so this is fo
 
 - the pool never values its collateral above the cash bound to buy it;
 - the contract can always pay everyone it owes;
-- a loan liquidated within a quarter of the notice period of turning unhealthy can always be settled in full.
+- a loan liquidated within a quarter of the notice period of turning unhealthy can always be settled in full;
+- the borrower gets no collateral back before the whole debt is paid, however old the auction is.
 
-These histories found three design errors before the first deployment: makers could walk off during an auction, a price of "none" stopped Blend from liquidating at all, and collateral deposited after a liquidation could borrow against cash that already backed another loan. The current version passed 300 histories with 1,024 liquidated loans.
+These histories found three design errors before the first deployment: makers could walk off during an auction, a price of "none" stopped Blend from liquidating at all, and collateral deposited after a liquidation could borrow against cash that already backed another loan. The current version passed 400 histories with 1,333 liquidated loans.
 
 Using it on testnet found a fourth: a call simulated before any fee had accrued did not declare the entry it needed once one had, so the network rejected it. `calls_touch_the_same_entries_whether_or_not_fees_accrued` covers this.
+
+Then we attacked our own contract and found three more, all fixed and each with a test:
+
+| Attack | What it did | Test |
+|---|---|---|
+| Put up a speck of stablecoin next to the bonds | Every settlement of that loan failed, so makers' cash could not reach it | `stablecoin_collateral_cannot_block_a_settlement` |
+| Let the auction run about 33 minutes, then settle your own loan | The borrower paid 1,000 of 40,000 and got 98% of the collateral back; the backstop kept the debt | `a_borrower_gains_nothing_by_waiting_out_the_auction` |
+| Have a one dollar loan liquidated | The whole pool closed until someone promised to buy 6,250 more bonds | `a_tiny_liquidation_does_not_close_a_covered_pool` |
+
+This was our own review, not an independent audit.
 
 ## What is not done
 
 - **Not audited.** Testnet only.
 - **Demand is unproven.** We have not yet asked market makers whether 4% a year is enough to lock cash. Locked cash is idle; letting it earn interest while it waits is the obvious next step.
-- **Makers take the risk.** If the asset is truly worth less, or the market is pumped while it is, makers still pay the price they promised. That is what they are paid for. They should promise only a price at which they would hold the asset.
+- **Makers take the risk.** If the asset is truly worth less, or the market is pumped while it is, makers still pay the price they promised. That is what they are paid for. They should promise only a price at which they would hold the asset. A borrower who sees the market below that price can let its own loan be liquidated on purpose to sell to them.
 - **A false low price** can still cause unfair liquidations. Standby caps the price from above only. The makers do then pay their promised price, not the false one, and the borrower gets the rest back.
+- **A liquidation can lower the price for other loans** when makers promised different prices, because the best promises are used first. It never falls below the lowest promise in use, so `min_price` bounds it (`a_liquidation_lowers_the_price_no_further_than_the_lowest_promise`).
+- **A pool covered to the last unit still closes** after any liquidation. Operators should attract more promises than the pool needs.
 - **One asset, one stablecoin, one pool** per Standby contract, with at most 24 commitments.
 - **Issuer-gated assets** work only if the issuer allows the Standby contract to hold them.
 - **The operator is trusted until the handover.** Before `bind_pool` it could queue a reserve for a third asset, which Blend does not let Standby see. It would be visible on the ledger.
