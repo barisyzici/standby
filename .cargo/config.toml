@@ -1,0 +1,3 @@
+# The GNU linker on Windows cannot export every symbol of the test host from a DLL.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]

@@ -1,0 +1,26 @@
+{
+  "name": "standby",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite web",
+    "build": "vite build web",
+    "build:contracts": "stellar contract build --out-dir wasm",
+    "test": "cargo test --workspace",
+    "demo": "node scripts/demo.mjs",
+    "verify": "node scripts/verify.mjs",
+    "readme": "node scripts/readme.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "vite": "^8.0.0"
+  }
+}
