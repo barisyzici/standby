@@ -121,7 +121,8 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 40px; border-radius
 .bar .button { min-height: 44px; }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 31vw, 500px); }
 .soft { color: var(--ash); }
-.live { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: max(680px, 100svh); padding: 96px 32px 36px var(--side); background: radial-gradient(60% 50% at 50% 100%, #34160b, transparent), var(--black); overflow: clip; }
+/* Stays in view while a longer panel scrolls past it */
+.live { position: sticky; inset-block-start: 0; align-self: start; display: flex; flex-direction: column; justify-content: space-between; min-height: max(680px, 100svh); padding: 96px 32px 36px var(--side); background: radial-gradient(60% 50% at 50% 100%, #34160b, transparent), var(--black); overflow: clip; }
 .live .stage { position: absolute; inset: 0; }
 .live .stage::after { content: ""; position: absolute; inset: auto 0 0; height: 42%; background: linear-gradient(transparent, rgb(12 10 9 / 0.94) 75%); }
 .over, .readouts { position: relative; z-index: 1; }
@@ -175,7 +176,15 @@ article .outcome { font-size: 15px; }
 form { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: auto auto auto; gap: 6px 12px; margin-block-start: 24px; }
 label { font-size: 16px; }
 form input { width: 100%; min-height: 56px; padding: 8px 16px; border: 1px solid #85776c; border-radius: 12px; background: var(--black); color: var(--bone); font: inherit; font-size: 20px; font-weight: 600; }
-form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-start: 12px; font-size: 18px; }
+#outlook { grid-row: 3; grid-column: 1 / -1; margin-block-start: 14px; padding: 18px 16px 16px; border-radius: 16px; background: var(--black); }
+#outlook dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px; }
+#outlook dl div { display: grid; align-content: space-between; }
+#outlook dt { font-size: 15px; line-height: 1.35; color: var(--ash); }
+#outlook dd { margin: 0; font-size: clamp(21px, 6.6vw, 30px); font-weight: 780; font-stretch: 112%; line-height: 1.25; letter-spacing: -0.045em; white-space: nowrap; }
+#outlook dd.down { color: var(--ember); }
+#outlook label b { font-weight: 650; font-variant-numeric: tabular-nums; }
+#outlook-note { margin-block-start: 4px; }
+form .button { grid-row: 4; grid-column: 1 / -1; min-height: 60px; margin-block-start: 12px; font-size: 18px; }
 .promise { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block: 16px; border-block-start: 1px solid var(--line); }
 .promise b, .promise span { display: block; line-height: 1.4; }
 .promise b { font-weight: 650; }
@@ -183,6 +192,7 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
 .promise .button { min-height: 44px; padding-inline: 18px; font-size: 16px; }
 #mine { margin-block-start: 28px; }
 
+.book, .record { position: relative; z-index: 2; } /* they slide over the picture */
 .book { grid-column: 1 / -1; padding: clamp(56px, 6vw, 96px) var(--side); background: var(--bone); color: var(--black); color-scheme: light; }
 .book h2, .record h2 { font-size: clamp(32px, 4.4vw, 72px); }
 .buyers { width: 100%; margin-block-start: 36px; border-collapse: collapse; table-layout: fixed; }
@@ -202,7 +212,7 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
 .buyers .leaving i { background: repeating-linear-gradient(115deg, #7d7168 0 6px, #b9ada1 6px 12px); }
 .buyers .gap i { background: none; box-shadow: inset 0 0 0 2px var(--fire); }
 
-.record { grid-column: 1 / -1; padding: clamp(56px, 6vw, 96px) var(--side) 64px; }
+.record { grid-column: 1 / -1; padding: clamp(56px, 6vw, 96px) var(--side) 64px; background: var(--black); }
 .record .soft { margin-block-start: 14px; }
 #steps { list-style: none; margin-block: 36px; columns: 2; column-gap: 64px; }
 #steps li { break-inside: avoid; display: flex; justify-content: space-between; gap: 24px; padding-block: 15px; border-block-start: 1px solid var(--line); line-height: 1.45; }
@@ -223,7 +233,7 @@ form .button { grid-row: 3; grid-column: 1 / -1; min-height: 60px; margin-block-
 
 @media (max-width: 1150px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
-  .live { min-height: 86svh; padding-inline-end: var(--side); }
+  .live { position: relative; min-height: 86svh; padding-inline-end: var(--side); }
   .panel { padding: 32px var(--side) 48px; }
 }
 @media (max-width: 800px) {

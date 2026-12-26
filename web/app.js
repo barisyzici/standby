@@ -5,6 +5,7 @@ import {
   BORROW, EXPLORER, SUPPLY_COLLATERAL, WalletError, ensureAccount, errorCode, isUnreachable, num, read, send,
   submitArgs, units,
 } from '../lib/chain.mjs';
+import { outlook } from '../lib/outlook.mjs';
 import { createLoanPane, replay } from './loan.js';
 import * as freighter from './wallet.js';
 
@@ -72,17 +73,18 @@ async function refresh() {
   const reading = ++readings;
   const loanRead = loanPane.refresh();
   loanRead.catch(() => {}); // awaited below, after the rest
-  const [terms, quote, book, m, pool, owed] = await Promise.all([
+  const [terms, quote, book, m, pool, totals, owed] = await Promise.all([
     read(standby, 'terms'),
     read(standby, 'quote'),
     read(standby, 'commitments'),
     read(market, 'market'),
     read(guardedPool, 'get_config'),
+    read(standby, 'totals'),
     me() ? read(standby, 'claimable', { maker: me() }) : null,
   ]);
   await loanRead;
   if (reading !== readings) return; // a later reading is on its way
-  state = { terms, quote, book, m, pool, owed, now: Date.now() / 1000 };
+  state = { terms, quote, book, m, pool, totals, owed, now: Date.now() / 1000 };
   draw();
 }
 const refreshQuietly = () => refresh().catch((error) => {
@@ -141,7 +143,8 @@ function draw() {
   const notice = Number(terms.notice_secs);
   $('#maker-terms').textContent =
     `Earn ${terms.fee_bps / 100}% a year on the cash you lock. Leaving takes ${minutes(notice)} of notice here; ` +
-    'a real pool would ask for a week. If a loan fails, your cash buys bonds at your price.';
+    'a real pool would ask for a week.';
+  drawOutlook();
   drawMine(notice);
   loanPane.draw();
 }
@@ -317,9 +320,33 @@ function borrowFrom(card, pool) {
 borrowFrom($('#plain'), plainPool);
 borrowFrom($('#guarded'), guardedPool);
 
-const updateLock = () => { $('#lock').textContent = fmt($('#units').value * $('#price').value); };
-$('#units').addEventListener('input', updateLock);
-$('#price').addEventListener('input', updateLock);
+/** What the promise in the form would bring, before anything is locked. */
+function drawOutlook() {
+  const [n, p, worth] = [$('#units'), $('#price'), $('#worth')].map((input) => Number(input.value));
+  $('#lock').textContent = fmt(n * p);
+  $('#worth-now').textContent = `$${worth.toFixed(2)}`;
+  $('#worth').style.setProperty('--at', `${(worth / $('#worth').max) * 100}%`);
+  if (!state) return;
+  if (!(n > 0 && p > 0)) {
+    $('#gain').textContent = $('#loss').textContent = '–';
+    $('#outlook-note').textContent = '';
+    return;
+  }
+  const { terms, book, totals } = state;
+  const o = outlook({
+    units: n, price: p, worth, feeBps: terms.fee_bps, pot: num(totals.fee_pot),
+    earning: book.filter((c) => c.notice_at === 0n).reduce((sum, c) => sum + num(c.cash), 0),
+  });
+  const signed = (x) => (Math.abs(x) < 0.5 ? '$0' : `${x < 0 ? '−' : '+'}$${fmt(Math.abs(x))}`);
+  $('#gain').textContent = signed(o.yearlyFee);
+  $('#loss').textContent = signed(o.ifCalled);
+  $('#loss').className = o.ifCalled < -0.5 ? 'down' : '';
+  $('#outlook-note').textContent =
+    `The most you can lose is the $${fmt(o.cash)} you lock. A year of fees makes up for bonds worth ${price(o.breakEven)}. ${
+      o.potSecs < 60 ? 'The fee pot is empty: you earn nothing until the pool’s operator refills it.'
+        : `Fees come from a pot the operator fills; with you in, it lasts ${minutes(o.potSecs)}.`}`;
+}
+for (const id of ['#units', '#price', '#worth']) $(id).addEventListener('input', drawOutlook);
 $('#commit').addEventListener('submit', (event) => {
   event.preventDefault();
   const outcome = $('#maker-outcome');

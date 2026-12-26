@@ -23,7 +23,7 @@ npm run verify    # checks every claim below against testnet; sends nothing; abo
 
 You need Node.js 22.12 or newer. No keys, wallet or environment variables.
 
-**In the app** you can fake the price and ask both pools for the same loan; take a loan of your own, crash the market and watch the buyers repay it, which takes about five minutes; or lock cash as a buyer and leave again.
+**In the app** you can fake the price and ask both pools for the same loan; take a loan of your own, crash the market and watch the buyers repay it, which takes about five minutes; or be a buyer: see what a promise earns and the most it can cost, lock cash, and leave again.
 
 `npm run keeper` starts the liquidation robot. It finds every loan of the pool from the ledger, opens an auction when one fails, settles it with the makers' cash as soon as that pays the debt, and keeps the bounty. Anyone can run one, and nobody has to be trusted to: the contract sets the prices. It makes its own testnet wallet in `.secrets/`.
 
@@ -97,6 +97,7 @@ This was our own review, not an independent audit.
 
 - **Not audited.** Testnet only.
 - **Someone must run a keeper.** The bounty pays for it, but if nobody does, a failed loan waits. We do not host one for the demo pool.
+- **Fees stop when the pot is empty.** The operator fills it in advance, and nothing forces a refill. The app shows how long it lasts.
 - **Demand is unproven.** We have not yet asked market makers whether 4% a year is enough to lock cash. Locked cash is idle; letting it earn interest while it waits is the obvious next step.
 - **Makers take the risk.** If the asset is truly worth less, or the market is pumped while it is, makers still pay the price they promised. That is what they are paid for. They should promise only a price at which they would hold the asset. A borrower who sees the market below that price can let its own loan be liquidated on purpose to sell to them.
 - **A false low price** can still cause unfair liquidations. Standby caps the price from above only. The makers do then pay their promised price, not the false one, and the borrower gets the rest back.
@@ -116,7 +117,7 @@ This was our own review, not an independent audit.
 | [`contracts/demo-market`](contracts/demo-market/src/lib.rs), [`demo-token`](contracts/demo-token/src/lib.rs) | Demo only |
 | [`scripts/demo.mjs`](scripts/demo.mjs), [`verify.mjs`](scripts/verify.mjs) | The recorded run and its checker |
 | [`scripts/keeper.mjs`](scripts/keeper.mjs), [`lib/liquidation.mjs`](lib/liquidation.mjs) | The liquidation robot, and what it shares with the app |
-| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
+| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`outlook.mjs`](lib/outlook.mjs) the buyer's calculator, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
 | [`deployments/testnet.json`](deployments/testnet.json) | Contract ids and transaction hashes |
 | [`vendor/blend`](vendor/blend/README.md) | Blend's Wasm, unmodified |
 

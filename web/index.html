@@ -157,6 +157,15 @@
               <input id="units" type="number" inputmode="decimal" min="6250" max="100000" step="10" value="10000" required />
               <label for="price">Dollars each</label>
               <input id="price" type="number" inputmode="decimal" min="0.9" max="2" step="0.01" value="0.98" required />
+              <div id="outlook">
+                <dl>
+                  <div><dt>Each year, if no loan fails</dt><dd id="gain">–</dd></div>
+                  <div><dt>If you must buy every bond</dt><dd id="loss">–</dd></div>
+                </dl>
+                <label for="worth">and a bond is then worth <b id="worth-now">$0.50</b></label>
+                <input id="worth" type="range" min="0" max="1.2" step="0.01" value="0.5" />
+                <p class="soft" id="outlook-note"></p>
+              </div>
               <button class="button fire"><span>Lock $<span id="lock">9,800</span></span></button>
             </form>
             <p id="maker-outcome" class="outcome" role="status"></p>
