@@ -95,7 +95,7 @@ function draw() {
     $('#spike').textContent = spiked ? 'Bring the price back down' : 'Push the price up 100×';
     $('#spike-note').textContent = spiked
       ? `One bond now “costs” ${price(marketPrice)}. The pool that trusts the market believes it.`
-      : `The market’s only maker has left, so a trade of about ${price(spikeCost())} is enough.`;
+      : `The market’s only maker has left, so a trade of about $${fmt(spikeCost(), 2)} is enough.`;
   }
 
   const notice = Number(terms.notice_secs);

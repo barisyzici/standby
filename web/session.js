@@ -2,7 +2,7 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import deployment from '../deployments/testnet.json';
 import { EXPLORER, WalletError, ensureAccount, errorCode, isUnreachable, send } from '../lib/chain.mjs';
-import * as freighter from './wallet.js';
+import * as varial from './wallet.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -30,7 +30,7 @@ export const txLink = (hash, text = 'See the transaction') => outside(`tx/${hash
 
 const STORE = 'standby-testnet-wallet';
 let throwaway;
-let own = null; // Freighter, once connected
+let own = null; // Varial, once connected
 function testWallet() {
   const saved = localStorage.getItem(STORE);
   throwaway ??= saved ? Keypair.fromSecret(saved) : null;
@@ -54,7 +54,7 @@ export async function funded() {
   await ensureAccount(who.publicKey());
   return who;
 }
-/** Demo money for `who`. Anyone may mint it, so the test wallet does and Freighter has one thing to approve. */
+/** Demo money for `who`. Anyone may mint it, so the test wallet does and Varial has one thing to approve. */
 export const mint = async (who, token, amount) =>
   send(token, await fundedTestWallet(), 'mint', { to: who.publicKey(), amount });
 
@@ -86,10 +86,10 @@ export function createAct(root, { reasons, after, ready = () => {}, lost = 'chec
     const buttons = root.querySelectorAll('button:not([role="tab"])');
     for (const b of buttons) b.disabled = true;
     button.classList.add('busy');
-    show(outcome, '', own ? 'Freighter will ask you to approve this.' : '');
+    show(outcome, '', own ? 'Varial will ask you to approve this.' : '');
     try {
       await work();
-      if (own && outcome.textContent.startsWith('Freighter will')) show(outcome, '');
+      if (own && outcome.textContent.startsWith('Varial will')) show(outcome, '');
     } catch (error) {
       console.error(error);
       show(outcome, 'bad', explain(error));
@@ -104,7 +104,7 @@ export function createAct(root, { reasons, after, ready = () => {}, lost = 'chec
 
 // ---- Connecting a wallet ----
 
-/** Wire up the button that connects Freighter and the note that says who is acting. */
+/** Wire up the button that connects Varial and the note that says who is acting. */
 export function setUpWallet(button, note, changed) {
   let stopWatching;
   async function use(signer) {
@@ -113,8 +113,8 @@ export function setUpWallet(button, note, changed) {
     if (own) {
       const address = own.publicKey();
       note.replaceChildren('You are ', el('b', { title: address }, `${address.slice(0, 4)}…${address.slice(-4)}`),
-        ' in Freighter. You approve every action there.');
-      stopWatching ??= await freighter.watch((next) => {
+        ' in Varial. You approve every action there.');
+      stopWatching ??= await varial.watch((next) => {
         if (own && !busy && next.publicKey() !== me()) use(next);
       });
     } else {
@@ -127,24 +127,24 @@ export function setUpWallet(button, note, changed) {
   button.addEventListener('click', async () => {
     if (busy) return;
     if (own) {
-      freighter.disconnect();
+      varial.disconnect();
       await use(null);
       return;
     }
     button.disabled = true;
     try {
-      const signer = await freighter.connect();
+      const signer = await varial.connect();
       if (signer) await use(signer);
       else {
-        note.replaceChildren('Freighter is not in this browser. ',
-          el('a', { href: 'https://www.freighter.app', target: '_blank', rel: 'noreferrer' }, 'Get it'),
+        note.replaceChildren('Varial (formerly Freighter) is not in this browser. ',
+          el('a', { href: 'https://varialwallet.com', target: '_blank', rel: 'noreferrer' }, 'Get it'),
           ', or go on with the test wallet.');
       }
     } catch (error) {
-      note.textContent = error instanceof WalletError ? error.message : 'Could not reach Freighter. Try again.';
+      note.textContent = error instanceof WalletError ? error.message : 'Could not reach Varial. Try again.';
     }
     button.disabled = false;
   });
   use(null);
-  freighter.reconnect().then((signer) => signer && use(signer)).catch(console.error);
+  varial.reconnect().then((signer) => signer && use(signer)).catch(console.error);
 }

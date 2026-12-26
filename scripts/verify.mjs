@@ -1,8 +1,9 @@
-// Checks the claims in the README against Stellar testnet. Sends nothing.
+// Checks the claims in the README on Stellar testnet, and one on mainnet. Sends nothing.
 //
 //   npm run verify
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { Contract, rpc } from '@stellar/stellar-sdk';
 import { num, read, server, stellar } from '../lib/chain.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -42,6 +43,16 @@ const [ours, blend, standbyCode, guardedCode, plainCode] = await Promise.all([
 await check('The deployed Standby contract is the one in wasm/standby.wasm', () => ours === standbyCode);
 await check('Both pools run Blend’s own v2 code, unmodified', () =>
   blend === d.wasm.blendPool && guardedCode === blend && plainCode === blend);
+
+// Blend's v2.1 pool factory on mainnet keeps the hash of the pool code it deploys in its storage.
+const MAINNET = 'https://mainnet.sorobanrpc.com';
+const BLEND_FACTORY = 'CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL';
+await check('Blend v2.1 on mainnet opens pools with that same code', async () => {
+  const { entries } = await new rpc.Server(MAINNET, { timeout: 20_000 })
+    .getLedgerEntries(new Contract(BLEND_FACTORY).getFootprint());
+  const { storage } = entries[0].val.contractData.val.instance;
+  return storage.some(({ val }) => Buffer.from(val.toXDR()).toString('hex').includes(blend));
+});
 
 const [guarded, plain, admin] = await Promise.all([
   read(guardedPool, 'get_config'), read(plainPool, 'get_config'), read(guardedPool, 'get_admin'),

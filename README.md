@@ -8,9 +8,9 @@ On 22 February 2026 the YieldBlox pool on Stellar [lost about $10M](https://rekt
 
 **Who it is for:** teams opening Blend pools for thinly traded assets such as tokenized bonds, and issuers who want their asset accepted as collateral. They pay the fee. Market makers and holders who would buy the asset anyway earn it.
 
-## See it
+## How to run
 
-**[Open the live app](https://barisyzici.github.io/standby/)**. It runs on Stellar testnet and makes its own test wallet, so there is nothing to install. To sign with your own, connect [Freighter](https://www.freighter.app) set to Testnet.
+**[Open the live app](https://barisyzici.github.io/standby/)**. It runs on Stellar testnet and makes its own test wallet, so there is nothing to install. To sign with your own, connect [Varial](https://varialwallet.com) (formerly Freighter) set to Testnet.
 
 ![The app: the same loan, lent by one pool and refused by the other](docs/app.jpg)
 
@@ -18,7 +18,7 @@ On 22 February 2026 the YieldBlox pool on Stellar [lost about $10M](https://rekt
 git clone https://github.com/barisyzici/standby && cd standby
 npm install
 npm run dev       # the web app: attack both pools, let a loan fail and be a buyer
-npm run verify    # checks every claim below against testnet; sends nothing; about 15 seconds
+npm run verify    # checks the claims below on chain; sends nothing; about 15 seconds
 ```
 
 You need Node.js 22.12 or newer. No keys, wallet or environment variables.
@@ -70,7 +70,7 @@ Contracts: Standby [`CBXAA3…OCMG`](https://stellar.expert/explorer/testnet/con
 
 Makers' cash can be spent only through a liquidation in the pool it protects. Nobody can sell into it directly.
 
-Blend is not modified. A pool picks its oracle when it is created, so this is for **new** pools. The pool's admin rights go to Standby, which can only close and reopen it: no one can raise its limits later.
+Blend is not modified, and the pool code here is the one in use: Blend's v2.1 factory on mainnet ([`CACUXR…63AL`](https://stellar.expert/explorer/public/contract/CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL)) opens pools from the same file, byte for byte. `npm run verify` checks that. A pool picks its oracle when it is created, so this is for **new** pools. The pool's admin rights go to Standby, which can only close and reopen it: no one can raise its limits later.
 
 ### What the tests hold it to
 
@@ -110,7 +110,7 @@ This was our own review, not an independent audit.
 - **Issuer-gated assets** work only if the issuer allows the Standby contract to hold them.
 - **The operator is trusted until the handover.** Before `bind_pool` it could queue a reserve for a third asset, which Blend does not let Standby see. It would be visible on the ledger.
 
-**Demo parts, not real:** the tokens (anyone can mint them), the thin market (`contracts/demo-market`, whose price moves only through real trades) and our own deployment of Blend's backstop, because its shared testnet one needs a large BLND deposit. The notice period is 20 minutes so that you can try leaving.
+**Demo parts, not real:** the tokens (anyone can mint them), the thin market (`contracts/demo-market`, whose price moves only through real trades) and our own deployment of Blend's backstop, because its shared testnet one needs a large BLND deposit. Ours holds the first version of the Comet liquidity pool that backs it; v2.1 on mainnet has a newer one. Standby never calls it. The notice period is 20 minutes so that you can try leaving.
 
 ## Layout
 
@@ -121,7 +121,7 @@ This was our own review, not an independent audit.
 | [`contracts/demo-market`](contracts/demo-market/src/lib.rs), [`demo-token`](contracts/demo-token/src/lib.rs) | Demo only |
 | [`scripts/demo.mjs`](scripts/demo.mjs), [`verify.mjs`](scripts/verify.mjs) | The recorded run and its checker |
 | [`scripts/keeper.mjs`](scripts/keeper.mjs), [`lib/liquidation.mjs`](lib/liquidation.mjs) | The liquidation robot, and what it shares with the app |
-| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`outlook.mjs`](lib/outlook.mjs) the buyer's calculator, [`launch.js`](web/launch.js) the page that opens pools, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
+| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`outlook.mjs`](lib/outlook.mjs) the buyer's calculator, [`launch.js`](web/launch.js) the page that opens pools, [`wallet.js`](web/wallet.js) the optional Varial connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
 | [`deployments/testnet.json`](deployments/testnet.json) | Contract ids and transaction hashes |
 | [`vendor/blend`](vendor/blend/README.md) | Blend's Wasm, unmodified |
 
