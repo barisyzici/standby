@@ -32,8 +32,8 @@ jobs:
           touch dist/.nojekyll
           cd dist
           git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "$(git -C .. log -1 --format=%an)"
+          git config user.email "$(git -C .. log -1 --format=%ae)"
           git add -A
           git commit -q -m "Publish ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
