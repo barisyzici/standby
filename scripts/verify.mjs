@@ -54,6 +54,12 @@ await check('Both pools have the same limits for the collateral', async () => {
 });
 await check('Nobody but Standby can change the Standby pool', () => admin === standby);
 
+const { launch } = JSON.parse(await readFile(new URL('deployments/launch.json', root)));
+await check('New pools are opened by the contract in wasm/launch.wasm, with the same Standby code', async () => {
+  const [code, config, here] = await Promise.all([codeOf(launch), read(launch, 'config'), sha('wasm/launch.wasm')]);
+  return code === here && Buffer.from(config.standby).toString('hex') === ours && config.factory === d.contracts.factory;
+});
+
 for (const { key, text } of d.steps) {
   await check(text, async () => (await transaction(key)).successful === (key !== 'refused'));
 }

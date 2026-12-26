@@ -98,8 +98,15 @@ function show(name) {
   document.documentElement.style.scrollBehavior = 'auto';
   scrollTo(0, app ? 0 : homeScroll);
   document.documentElement.style.scrollBehavior = '';
-  loadApp().then((m) => (app ? m.start() : m.stop())).catch(() => {
-    $('#wall-summary').textContent = 'The app could not be loaded. Check your connection and reload the page.';
+  loadApp().then((m) => (app ? m.start() : m.stop())).catch((error) => {
+    // A link to a pool can be wrong; then the app says so itself.
+    const known = error.constructor.visible;
+    if (known) {
+      $('#app').classList.add('lost');
+      $('#wall-title').textContent = 'Not a Standby pool';
+    }
+    $('#wall-summary').textContent = known ? error.message
+      : 'The app could not be loaded. Check your connection and reload the page.';
   });
 }
 function route() {
@@ -111,7 +118,12 @@ function route() {
   change.ready.catch(() => {});
   change.finished.catch(() => {});
 }
+const custom = new URLSearchParams(location.search).has('pool');
 for (const link of document.querySelectorAll('a[href="#"], a[href="#app"]')) {
+  if (custom) { // the introduction is about the demo's pool, so leave this one
+    if (link.getAttribute('href') === '#') link.href = './';
+    continue;
+  }
   link.addEventListener('click', (event) => {
     event.preventDefault();
     const hash = link.getAttribute('href');

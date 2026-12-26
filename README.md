@@ -25,7 +25,9 @@ You need Node.js 22.12 or newer. No keys, wallet or environment variables.
 
 **In the app** you can fake the price and ask both pools for the same loan; take a loan of your own, crash the market and watch the buyers repay it, which takes about five minutes; or be a buyer: see what a promise earns and the most it can cost, lock cash, and leave again.
 
-`npm run keeper` starts the liquidation robot. It finds every loan of the pool from the ledger, opens an auction when one fails, settles it with the makers' cash as soon as that pays the debt, and keeps the bounty. Anyone can run one, and nobody has to be trusted to: the contract sets the prices. It makes its own testnet wallet in `.secrets/`.
+**[Open your own pool](https://barisyzici.github.io/standby/launch.html)** for a new demo token: choose the limits, sign once, and get a link where buyers can lock cash behind it. By hand this takes about twenty transactions. [`contracts/launch`](contracts/launch/src/lib.rs) does it in one, so a pool is never left half made, and it keeps no rights over the pool. The app shows only pools that this contract opened, so a link cannot send buyers to some other contract.
+
+`npm run keeper` starts the liquidation robot. It finds every loan of the pool from the ledger, opens an auction when one fails, settles it with the makers' cash as soon as that pays the debt, and keeps the bounty. Anyone can run one, and nobody has to be trusted to: the contract sets the prices. It makes its own testnet wallet in `.secrets/`. `STANDBY=C… npm run keeper` watches a pool that somebody opened.
 
 `npm run demo` deploys everything again and repeats the whole story on testnet in about 10 minutes. `npm test` runs the contract tests (needs Rust; the first build takes a few minutes, the tests a few seconds).
 
@@ -96,6 +98,7 @@ This was our own review, not an independent audit.
 ## What is not done
 
 - **Not audited.** Testnet only.
+- **Opening a pool with a real token** needs a price feed that knows both the token and the stablecoin. `launch` has `open` for that and tests cover it, but the page offers only demo tokens, because our demo stablecoin is in no public feed. The stablecoin and Blend's backstop deposit are minted for the demo; with real money the operator brings them.
 - **Someone must run a keeper.** The bounty pays for it, but if nobody does, a failed loan waits. We do not host one for the demo pool.
 - **Fees stop when the pot is empty.** The operator fills it in advance, and nothing forces a refill. The app shows how long it lasts.
 - **Demand is unproven.** We have not yet asked market makers whether 4% a year is enough to lock cash. Locked cash is idle; letting it earn interest while it waits is the obvious next step.
@@ -114,10 +117,11 @@ This was our own review, not an independent audit.
 | Path | What |
 |---|---|
 | [`contracts/standby`](contracts/standby/src/lib.rs) | The contract. The arithmetic is in [`book.rs`](contracts/standby/src/book.rs) |
+| [`contracts/launch`](contracts/launch/src/lib.rs) | Opens a pool with Standby in one transaction |
 | [`contracts/demo-market`](contracts/demo-market/src/lib.rs), [`demo-token`](contracts/demo-token/src/lib.rs) | Demo only |
 | [`scripts/demo.mjs`](scripts/demo.mjs), [`verify.mjs`](scripts/verify.mjs) | The recorded run and its checker |
 | [`scripts/keeper.mjs`](scripts/keeper.mjs), [`lib/liquidation.mjs`](lib/liquidation.mjs) | The liquidation robot, and what it shares with the app |
-| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`outlook.mjs`](lib/outlook.mjs) the buyer's calculator, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
+| [`web`](web/app.js) | The web app: [`main.js`](web/main.js) is the introduction, [`app.js`](web/app.js) the live app, [`loan.js`](web/loan.js) the failing loan, [`outlook.mjs`](lib/outlook.mjs) the buyer's calculator, [`launch.js`](web/launch.js) the page that opens pools, [`wallet.js`](web/wallet.js) the optional Freighter connection, [`scene.js`](web/scene.js) the WebGL picture behind both |
 | [`deployments/testnet.json`](deployments/testnet.json) | Contract ids and transaction hashes |
 | [`vendor/blend`](vendor/blend/README.md) | Blend's Wasm, unmodified |
 

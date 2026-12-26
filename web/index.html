@@ -66,7 +66,7 @@
       <footer class="closing">
         <h2>Try to break it</h2>
         <a class="button fire" href="#app">Launch app</a>
-        <p>You get a test wallet with test money.</p>
+        <p>You get a test wallet with test money. Have a token of your own? <a href="./launch.html">Open a pool for it</a>.</p>
         <div class="end">
           <small>Runs on Stellar testnet with demo money. Not audited. Whether buyers will lock cash for the fee is still to be proven.</small>
           <nav aria-label="Links">
@@ -153,16 +153,16 @@
             <h2>Promise to buy</h2>
             <p class="soft" id="maker-terms"></p>
             <form id="commit">
-              <label for="units">Bonds</label>
+              <label for="units" id="form-units">Bonds</label>
               <input id="units" type="number" inputmode="decimal" min="6250" max="100000" step="10" value="10000" required />
               <label for="price">Dollars each</label>
               <input id="price" type="number" inputmode="decimal" min="0.9" max="2" step="0.01" value="0.98" required />
               <div id="outlook">
                 <dl>
                   <div><dt>Each year, if no loan fails</dt><dd id="gain">–</dd></div>
-                  <div><dt>If you must buy every bond</dt><dd id="loss">–</dd></div>
+                  <div><dt id="form-every">If you must buy every bond</dt><dd id="loss">–</dd></div>
                 </dl>
-                <label for="worth">and a bond is then worth <b id="worth-now">$0.50</b></label>
+                <label for="worth"><span id="form-worth">and a bond is then worth </span><b id="worth-now">$0.50</b></label>
                 <input id="worth" type="range" min="0" max="1.2" step="0.01" value="0.5" />
                 <p class="soft" id="outlook-note"></p>
               </div>
@@ -175,8 +175,9 @@
 
         <section class="book" aria-labelledby="book-title">
           <h2 id="book-title">Buyers bound to this pool</h2>
+          <p class="own"><a href="./launch.html">Open a pool for your own token</a></p>
           <table class="buyers">
-            <thead><tr><th>Promises to pay</th><th>Bonds they must buy</th><th><span class="unseen">Bonds</span></th></tr></thead>
+            <thead><tr><th>Promises to pay</th><th id="book-what">Bonds they must buy</th><th><span class="unseen">Bonds</span></th></tr></thead>
             <tbody id="buyers"></tbody>
           </table>
         </section>

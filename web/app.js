@@ -1,69 +1,21 @@
-// The app: live state of the pool, the attack, and standing by as a buyer.
-import { Keypair } from '@stellar/stellar-sdk';
+// The app: live state of a pool, the attack, a failing loan, and standing by as a buyer.
 import deployment from '../deployments/testnet.json';
 import {
-  BORROW, EXPLORER, SUPPLY_COLLATERAL, WalletError, ensureAccount, errorCode, isUnreachable, num, read, send,
-  submitArgs, units,
+  BORROW, SUPPLY_COLLATERAL, errorCode, num, read, send, submitArgs, units,
 } from '../lib/chain.mjs';
 import { outlook } from '../lib/outlook.mjs';
 import { createLoanPane, replay } from './loan.js';
-import * as freighter from './wallet.js';
+import { findPlace } from './place.js';
+import {
+  $, createAct, el, fmt, funded, fundedTestWallet, isBusy, me, mint, minutes, outside, price,
+  setUpWallet, show, txLink, wallet,
+} from './session.js';
 
-const { standby, market, bond, usdc, plainPool, guardedPool } = deployment.contracts;
-const $ = (selector, root = document) => root.querySelector(selector);
+const place = await findPlace();
+const { standby, market, bond, usdc, plainPool, guardedPool, one, many } = place;
 const app = $('#app');
 const C_FACTOR = 0.9;
 const REFRESH_MS = 12_000;
-
-const fmt = (n, digits = 0) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const price = (n) => `$${fmt(n, n < 10 ? 3 : 2)}`;
-const minutes = (secs) => (secs >= 86400 ? `${fmt(secs / 86400)} days` : `${Math.max(1, Math.ceil(secs / 60))} min`);
-
-/** Build an element; strings become text, never markup. */
-function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attributes)) {
-    if (k === 'onclick') node.addEventListener('click', v);
-    else node.setAttribute(k, v);
-  }
-  node.append(...children);
-  return node;
-}
-const txLink = (hash, text = 'See the transaction') =>
-  el('a', { href: `${EXPLORER}/tx/${hash}`, target: '_blank', rel: 'noreferrer' }, text);
-
-// ---- Who is acting: a throwaway wallet kept in this browser, or the visitor's own ----
-
-const STORE = 'standby-testnet-wallet';
-let throwaway;
-let own = null; // Freighter, once connected
-function testWallet() {
-  const saved = localStorage.getItem(STORE);
-  throwaway ??= saved ? Keypair.fromSecret(saved) : null;
-  return throwaway;
-}
-const wallet = () => own ?? testWallet();
-const me = () => wallet()?.publicKey();
-
-async function fundedTestWallet() {
-  if (!testWallet()) {
-    const fresh = Keypair.random();
-    await ensureAccount(fresh.publicKey());
-    localStorage.setItem(STORE, fresh.secret());
-    throwaway = fresh;
-  }
-  return throwaway;
-}
-async function funded() {
-  if (!own) return fundedTestWallet();
-  const who = own; // the visitor may switch accounts while we wait
-  await ensureAccount(who.publicKey());
-  return who;
-}
-/** Demo money for `who`. Anyone may mint it, so the test wallet does and Freighter has one thing to approve. */
-const mint = async (who, token, amount) =>
-  send(token, await fundedTestWallet(), 'mint', { to: who.publicKey(), amount });
 
 // ---- Reading ----
 
@@ -71,20 +23,22 @@ let state;
 let readings = 0;
 async function refresh() {
   const reading = ++readings;
-  const loanRead = loanPane.refresh();
+  const loanRead = loanPane?.refresh() ?? Promise.resolve();
   loanRead.catch(() => {}); // awaited below, after the rest
   const [terms, quote, book, m, pool, totals, owed] = await Promise.all([
     read(standby, 'terms'),
     read(standby, 'quote'),
     read(standby, 'commitments'),
-    read(market, 'market'),
+    place.demo ? read(market, 'market') : null,
     read(guardedPool, 'get_config'),
     read(standby, 'totals'),
     me() ? read(standby, 'claimable', { maker: me() }) : null,
   ]);
   await loanRead;
   if (reading !== readings) return; // a later reading is on its way
+  const first = !state;
   state = { terms, quote, book, m, pool, totals, owed, now: Date.now() / 1000 };
+  if (first) fillForm();
   draw();
 }
 const refreshQuietly = () => refresh().catch((error) => {
@@ -125,28 +79,32 @@ function draw() {
   count($('#cash'), num(quote.cash), (n) => `$${fmt(n)}`);
   count($('#plain [data-limit]'), 100 * marketPrice * C_FACTOR, (n) => `$${fmt(n)}`);
   count($('#guarded [data-limit]'), 100 * poolPrice * C_FACTOR, (n) => `$${fmt(n)}`);
-  const summary = pool.status > 1
+  const summary = quote.units_covered === 0n
+    ? `No buyers yet, so this pool lends nothing. The first ${fmt(target / 16)} ${many} or more open it a little.`
+    : pool.status > 1
     ? 'Closed to new loans: a liquidation used some of the buyers’ cash. It opens again when they are replaced.'
-    : `${fmt(num(quote.units_covered))} of the ${fmt(target)} bonds this pool may hold have a buyer, at ${price(num(quote.committed_price))} on average.`;
+    : `${fmt(num(quote.units_covered))} of the ${fmt(target)} ${many} this pool may hold have a buyer, at ${price(num(quote.committed_price))} on average.`;
   if (!endReplay) $('#wall-summary').textContent = summary;
   dispatchEvent(new CustomEvent('standby', {
     detail: { market: marketPrice, promised: num(quote.committed_price), covered: num(quote.units_covered) / target },
   }));
   drawBuyers(book, target, Number(terms.notice_secs));
 
-  const spiked = marketPrice > 20;
-  $('#spike').textContent = spiked ? 'Bring the price back down' : 'Push the price up 100×';
-  $('#spike-note').textContent = spiked
-    ? `One bond now “costs” ${price(marketPrice)}. The pool that trusts the market believes it.`
-    : `The market’s only maker has left, so a trade of about ${price(spikeCost())} is enough.`;
+  if (place.demo) {
+    const spiked = marketPrice > 20;
+    $('#spike').textContent = spiked ? 'Bring the price back down' : 'Push the price up 100×';
+    $('#spike-note').textContent = spiked
+      ? `One bond now “costs” ${price(marketPrice)}. The pool that trusts the market believes it.`
+      : `The market’s only maker has left, so a trade of about ${price(spikeCost())} is enough.`;
+  }
 
   const notice = Number(terms.notice_secs);
   $('#maker-terms').textContent =
-    `Earn ${terms.fee_bps / 100}% a year on the cash you lock. Leaving takes ${minutes(notice)} of notice here; ` +
-    'a real pool would ask for a week.';
+    `Earn ${terms.fee_bps / 100}% a year on the cash you lock. Leaving takes ${minutes(notice)} of notice` +
+    (place.demo ? ' here; a real pool would ask for a week.' : '.');
   drawOutlook();
   drawMine(notice);
-  loanPane.draw();
+  loanPane?.draw();
 }
 
 /** One row per promise, best price first. Each bar starts where the one above it ends. */
@@ -199,14 +157,14 @@ function drawMine(notice) {
         : left > 0 ? [`Leaving, free in ${minutes(left)}`, 'Stay after all', 'cancel_notice', 'You are standing by again.']
           : ['Free to leave', 'Take cash back', 'withdraw', 'Your cash is back in your wallet.'];
     return el('div', { class: 'promise' },
-      el('p', {}, el('b', {}, `${fmt(num(c.units))} bonds at ${price(num(c.price))}`), el('span', {}, status)),
+      el('p', {}, el('b', {}, `${fmt(num(c.units))} ${many} at ${price(num(c.price))}`), el('span', {}, status)),
       el('button', { class: 'button plain', onclick: (e) => maker(e, method, { id: c.id }, done) }, label));
   });
   const { owed } = state;
   if (owed && (owed.quote > 0n || owed.asset > 0n)) {
     const things = [
       owed.quote > 0n && `$${num(owed.quote).toLocaleString('en-US', { maximumFractionDigits: 7 })} in fees`,
-      owed.asset > 0n && `${fmt(num(owed.asset), 2)} bonds`,
+      owed.asset > 0n && `${fmt(num(owed.asset), 2)} ${many}`,
     ].filter(Boolean);
     promises.push(el('div', { class: 'promise' },
       el('p', {}, el('b', {}, things.join(' and ')), el('span', {}, 'Yours to collect')),
@@ -217,50 +175,15 @@ function drawMine(notice) {
 
 // ---- Acting ----
 
-function show(node, kind, ...content) {
-  node.className = `outcome ${kind}`;
-  node.replaceChildren(...content);
-}
-
-const REASONS = {
+const reasons = () => ({
   3: 'That price is below the lowest this pool accepts.',
-  4: 'That is too small: each promise must cover at least 6,250 bonds.',
+  4: `That is too small: each promise must cover at least ${fmt(num(state.terms.target_units) / 16)} ${many}.`,
   5: 'Every slot is taken. Try again when a buyer leaves.',
   9: 'Your notice has not run out yet.',
   16: 'The buyers do not have enough cash left for this loan.',
   1206: 'The pool is closed until the buyers used in a liquidation are replaced.',
-};
-
-function explain(error) {
-  if (error instanceof WalletError) return error.message;
-  if (isUnreachable(error)) {
-    return 'The connection to testnet dropped, even after trying again. It may still have gone through: check the figures here first.';
-  }
-  return REASONS[errorCode(error)] ?? 'Testnet did not accept that. Try again in a moment.';
-}
-
-/** Run an action from a button: one at a time, with the outcome written next to it. */
-let busy = false;
-async function act(button, outcome, work) {
-  if (busy) return;
-  busy = true;
-  const buttons = app.querySelectorAll('button:not([role="tab"])');
-  for (const b of buttons) b.disabled = true;
-  button.classList.add('busy');
-  show(outcome, '', own ? 'Freighter will ask you to approve this.' : '');
-  try {
-    await work();
-    if (own && outcome.textContent.startsWith('Freighter will')) show(outcome, '');
-  } catch (error) {
-    console.error(error);
-    show(outcome, 'bad', explain(error));
-  }
-  await refreshQuietly(); // the buttons come back once the page shows what changed
-  button.classList.remove('busy');
-  for (const b of buttons) b.disabled = false;
-  busy = false;
-  if (state) loanPane.draw(); // its button may have to wait for the auction
-}
+});
+const act = createAct(app, { reasons, after: refreshQuietly, ready: () => { if (state) loanPane?.draw(); } });
 
 const maker = (event, method, args, done) =>
   act(event.currentTarget, $('#maker-outcome'), async () => {
@@ -324,7 +247,7 @@ borrowFrom($('#guarded'), guardedPool);
 function drawOutlook() {
   const [n, p, worth] = [$('#units'), $('#price'), $('#worth')].map((input) => Number(input.value));
   $('#lock').textContent = fmt(n * p);
-  $('#worth-now').textContent = `$${worth.toFixed(2)}`;
+  $('#worth-now').textContent = place.demo ? `$${worth.toFixed(2)}` : price(worth);
   $('#worth').style.setProperty('--at', `${(worth / $('#worth').max) * 100}%`);
   if (!state) return;
   if (!(n > 0 && p > 0)) {
@@ -342,7 +265,7 @@ function drawOutlook() {
   $('#loss').textContent = signed(o.ifCalled);
   $('#loss').className = o.ifCalled < -0.5 ? 'down' : '';
   $('#outlook-note').textContent =
-    `The most you can lose is the $${fmt(o.cash)} you lock. A year of fees makes up for bonds worth ${price(o.breakEven)}. ${
+    `The most you can lose is the $${fmt(o.cash)} you lock. A year of fees makes up for ${place.demo ? 'bonds' : `a ${one}`} worth ${price(o.breakEven)}. ${
       o.potSecs < 60 ? 'The fee pot is empty: you earn nothing until the pool’s operator refills it.'
         : `Fees come from a pot the operator fills; with you in, it lasts ${minutes(o.potSecs)}.`}`;
 }
@@ -375,9 +298,9 @@ function scene(name, ms) {
   dispatchEvent(new CustomEvent('standby-scene', { detail: name }));
   if (ms) sceneTimer = setTimeout(() => scene(null), ms);
 }
-const loanPane = createLoanPane({
+const loanPane = !place.demo ? null : createLoanPane({
   act, show, txLink, funded, mint, setMarket, fmt, me, scene,
-  testWallet: fundedTestWallet, state: () => state, busy: () => busy,
+  testWallet: fundedTestWallet, state: () => state, busy: isBusy,
 });
 $('#replay').addEventListener('click', () => {
   if (endReplay) {
@@ -404,48 +327,7 @@ $('#replay').addEventListener('click', () => {
 
 // ---- Connecting a wallet ----
 
-const note = $('#wallet-note');
-let stopWatching;
-async function use(signer) {
-  own = signer;
-  $('#connect').textContent = own ? 'Disconnect' : 'Connect wallet';
-  if (own) {
-    const address = own.publicKey();
-    note.replaceChildren('You are ', el('b', { title: address }, `${address.slice(0, 4)}…${address.slice(-4)}`),
-      ' in Freighter. You approve every action there.');
-    stopWatching ??= await freighter.watch((next) => {
-      if (own && !busy && next.publicKey() !== me()) use(next);
-    });
-  } else {
-    stopWatching?.();
-    stopWatching = undefined;
-    note.textContent = 'No wallet needed: you get a test wallet that approves by itself.';
-  }
-  if (state) await refreshQuietly();
-}
-$('#connect').addEventListener('click', async () => {
-  if (busy) return;
-  if (own) {
-    freighter.disconnect();
-    await use(null);
-    return;
-  }
-  $('#connect').disabled = true;
-  try {
-    const signer = await freighter.connect();
-    if (signer) await use(signer);
-    else {
-      note.replaceChildren('Freighter is not in this browser. ',
-        el('a', { href: 'https://www.freighter.app', target: '_blank', rel: 'noreferrer' }, 'Get it'),
-        ', or go on with the test wallet.');
-    }
-  } catch (error) {
-    note.textContent = error instanceof WalletError ? error.message : 'Could not reach Freighter. Try again.';
-  }
-  $('#connect').disabled = false;
-});
-use(null);
-freighter.reconnect().then((signer) => signer && use(signer)).catch(console.error);
+setUpWallet($('#connect'), $('#wallet-note'), async () => { if (state) await refreshQuietly(); });
 
 const tabs = [$('#tab-attack'), $('#tab-loan'), $('#tab-buy')];
 function pick(tab) {
@@ -464,24 +346,60 @@ tabs.forEach((tab, i) => {
     next.focus();
   });
 });
-pick(tabs[0]);
+pick(tabs[place.demo ? 0 : 2]);
 
-// ---- The recorded run ----
+// ---- The recorded run, or what a pool that somebody opened consists of ----
 
-$('#run-note').textContent =
-  `On ${new Date(deployment.finished).toLocaleDateString('en-GB', { dateStyle: 'long' })} one script ran the attack ` +
-  'on both pools and then a liquidation. Every line is a transaction on testnet.';
-$('#steps').append(...deployment.steps.map((s) => {
-  // Steps on one of the two pools start with its name in capitals.
-  const [, pool, text] = /^(?:(PLAIN|STANDBY) POOL: )?(.*)$/s.exec(s.text);
-  const name = { PLAIN: 'Pool that trusts the market', STANDBY: 'Pool that trusts Standby' }[pool];
-  return el('li', { class: (pool ?? '').toLowerCase() },
-    el('p', {}, ...(name ? [el('b', {}, name)] : []), text[0].toUpperCase() + text.slice(1)),
-    txLink(s.tx, 'Transaction'));
-}));
-$('#footer').append('Contract ',
-  el('a', { href: `${EXPLORER}/contract/${standby}`, target: '_blank', rel: 'noreferrer' }, standby),
-  '. The tokens, the thin market and this Blend deployment are for the demo; the pools run Blend’s own code. Not audited.');
+function recordedRun() {
+  $('#run-note').textContent =
+    `On ${new Date(deployment.finished).toLocaleDateString('en-GB', { dateStyle: 'long' })} one script ran the attack ` +
+    'on both pools and then a liquidation. Every line is a transaction on testnet.';
+  $('#steps').append(...deployment.steps.map((s) => {
+    // Steps on one of the two pools start with its name in capitals.
+    const [, pool, text] = /^(?:(PLAIN|STANDBY) POOL: )?(.*)$/s.exec(s.text);
+    const name = { PLAIN: 'Pool that trusts the market', STANDBY: 'Pool that trusts Standby' }[pool];
+    return el('li', { class: (pool ?? '').toLowerCase() },
+      el('p', {}, ...(name ? [el('b', {}, name)] : []), text[0].toUpperCase() + text.slice(1)),
+      txLink(s.tx, 'Transaction'));
+  }));
+  $('#footer').append('Contract ', outside(`contract/${standby}`, standby),
+    '. The tokens, the thin market and this Blend deployment are for the demo; the pools run Blend’s own code. Not audited.');
+}
+
+function openedPool() {
+  $('#wall-title').textContent = `${one} pool, live`;
+  document.title = `${one} pool on Standby`;
+  $('.switch').hidden = true;
+  $('#pane-buy h2').after(el('p', { class: 'care' }, `Anyone can open a pool for any token. Promise only a price at which you would want to own ${one}.`));
+  $('#run-title').textContent = 'What this pool is made of';
+  $('#run-note').textContent = 'Somebody opened it with our launch contract. Its limits cannot be changed any more.';
+  $('#steps').append(...[
+    ['Standby holds the buyers’ cash and sets the price', standby], ['The Blend pool that lends', guardedPool],
+    [`${one}, the token people borrow against`, bond], ['The market its price comes from', market],
+  ].map(([text, id]) => el('li', {}, el('p', {}, text), outside(`contract/${id}`, 'Contract'))));
+  $('#footer').textContent = 'Testnet only, with demo money. Not audited.';
+  $('#form-units').textContent = many;
+  $('#form-every').textContent = `If you must buy every ${one}`;
+  $('#form-worth').textContent = `and a ${one} is then worth `;
+  $('#book-what').textContent = `${many} they must buy`;
+}
+
+/** Start the form at something this pool accepts. Once, so that it never overwrites the visitor. */
+function fillForm() {
+  if (place.demo) return;
+  const { terms, quote } = state;
+  const target = num(terms.target_units);
+  const lowest = num(terms.min_price);
+  const now = num(quote.market_price ?? 0n) || lowest;
+  const at = Math.max(lowest, Number((now * 0.98).toPrecision(3)));
+  const fine = 10 ** Math.floor(Math.log10(now) - 2);
+  const set = (id, values) => Object.assign($(id), values);
+  set('#units', { min: target / 16, max: target, step: 'any', value: Math.ceil(target / 4) });
+  set('#price', { min: lowest, max: now * 2, step: 'any', value: at });
+  set('#worth', { max: at * 1.25, step: fine, value: at / 2 });
+}
+if (place.demo) recordedRun();
+else openedPool();
 
 // ---- Only read the chain while the app is on screen ----
 
@@ -489,7 +407,7 @@ let timer;
 export function start() {
   if (timer) return;
   refreshQuietly();
-  timer = setInterval(() => { if (!document.hidden && !busy) refreshQuietly(); }, REFRESH_MS);
+  timer = setInterval(() => { if (!document.hidden && !isBusy()) refreshQuietly(); }, REFRESH_MS);
 }
 export function stop() {
   endReplay?.();

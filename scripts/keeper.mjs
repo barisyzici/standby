@@ -3,6 +3,7 @@
 //
 //   npm run keeper            keeps watching
 //   npm run keeper -- --once  looks once and stops
+//   STANDBY=C… npm run keeper watches another pool, by its Standby contract
 //
 // It signs with KEEPER_SECRET, or with a testnet wallet of its own kept in .secrets/keeper.json.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -13,8 +14,10 @@ import { auctionOf, events, openAuction } from '../lib/liquidation.mjs';
 const root = new URL('../', import.meta.url);
 const once = process.argv.includes('--once');
 const every = Number(process.env.EVERY ?? 10) * 1000;
-const { contracts: { standby, guardedPool: pool, usdc } } =
-  JSON.parse(await readFile(new URL(process.env.IN ?? 'deployments/testnet.json', root)));
+const deployment = JSON.parse(await readFile(new URL('deployments/testnet.json', root)));
+const standby = process.env.STANDBY ?? deployment.contracts.standby;
+const [pool, { quote: usdc }] = await Promise.all([read(standby, 'pool'), read(standby, 'terms')]);
+if (!pool) throw new Error('This Standby contract protects no pool yet.');
 
 const say = (text) => console.log(`${new Date().toISOString().slice(11, 19)}  ${text}`);
 const link = (hash) => `\n          ${EXPLORER}/tx/${hash}`;

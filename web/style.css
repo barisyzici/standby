@@ -267,3 +267,48 @@ form .button { grid-row: 4; grid-column: 1 / -1; min-height: 60px; margin-block-
   html { scroll-behavior: auto; }
   *, ::before, ::after, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; }
 }
+
+.own { margin-block: 14px 26px; font-size: 18px; }
+.own a { font-weight: 650; }
+.lost .desk { grid-template-columns: minmax(0, 1fr); }
+.lost :is(.panel, .book, .record, .readouts, #connect) { display: none; }
+
+.care { margin-block: 8px 12px; font-size: 16px; line-height: 1.5; color: var(--ember); }
+
+/* The page that opens a pool */
+.launch main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 4fr); gap: 56px 5vw; padding: 130px var(--side) 90px; background: radial-gradient(70vw 60vh at 85% 0, #34160b, transparent), var(--black); }
+.intro { grid-column: 1 / -1; }
+.intro h1 { font-size: clamp(40px, 6.4vw, 108px); font-weight: 820; font-stretch: 118%; line-height: 0.95; letter-spacing: -0.05em; }
+.intro p { max-width: 35em; margin-block-start: 24px; font-size: clamp(17px, 1.35vw, 21px); color: var(--ash); }
+.launch h2, .launch legend { font-size: 26px; font-weight: 720; font-stretch: 112%; line-height: 1.2; letter-spacing: -0.03em; }
+#plan { display: block; margin: 0; }
+#plan fieldset { margin: 0 0 40px; padding: 28px 0 0; border: 0; border-block-start: 1px solid var(--line); }
+#plan legend { float: left; width: 100%; padding: 0; }
+#plan legend + * { clear: both; }
+#plan .soft { padding-block-start: 6px; font-size: 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 14px; padding-block-start: 20px; }
+.fields label { display: block; margin-block-end: 8px; }
+.launch :is(input, select) { width: 100%; min-height: 56px; padding: 8px 16px; border: 1px solid #85776c; border-radius: 12px; background: var(--black); color: var(--bone); font: inherit; font-size: 20px; font-weight: 600; }
+.launch input:user-invalid { border-color: var(--ember); }
+#submit .button { width: 100%; min-height: 66px; font-size: 20px; }
+#submit .wallet { margin-block: 16px 0; }
+.launch aside { position: sticky; inset-block-start: 32px; align-self: start; padding: 28px; border-radius: 22px; background: var(--coal); }
+.launch aside dl { margin: 18px 0 22px; }
+.launch aside dl div { padding-block: 14px; border-block-start: 1px solid var(--line); }
+.launch aside dt { font-size: 16px; color: var(--ash); }
+.launch aside dd { margin: 0; font-size: clamp(26px, 2.5vw, 38px); font-weight: 780; font-stretch: 114%; line-height: 1.2; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.launch aside .soft, #yours li { font-size: 16px; line-height: 1.5; }
+#done { align-self: start; outline: none; animation: enter 0.6s var(--ease); }
+#done h2 { font-size: clamp(32px, 4vw, 62px); line-height: 1.02; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+#done p { max-width: 34em; margin-block: 18px; font-size: 18px; }
+#done > .button { display: inline-flex; min-height: 64px; margin-block-start: 22px; padding-inline: 36px; font-size: 19px; }
+#done a:not(.button), #yours a { color: var(--bone); }
+.share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.share input { font-size: 16px; font-weight: 500; }
+#yours { grid-column: 1 / -1; }
+#yours ul { margin: 14px 0 0; padding: 0; list-style: none; color: var(--ash); }
+@media (max-width: 900px) {
+  .launch main { grid-template-columns: minmax(0, 1fr); padding-block-start: 110px; }
+  .launch aside { position: static; }
+}
+@media (max-width: 350px) { .launch .bar a.button { display: none; } }

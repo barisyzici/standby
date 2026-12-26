@@ -349,7 +349,7 @@ export function createScene(canvas, { still = false } = {}) {
     },
     /** The app's state: the ball flies as far as the market is above the buyers' price. */
     live(price, promised, covered) {
-      const above = Math.log(Math.max(1, price / promised)) / Math.log(110);
+      const above = promised > 0 ? Math.log(Math.max(1, price / promised)) / Math.log(110) : 0;
       scene = above > 0.15
         ? { ...SCENES.live, ball: 'hover', at: REST + 1 + 1.9 * above, eye: [-1.2, 3, 13.2], look: [-1.2, 2.1, 0], hole: covered > 0.5 ? 0 : 1 }
         : { ...SCENES.live, hole: covered > 0.5 ? 0 : 1 };
