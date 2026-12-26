@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open a pool with Standby</title>
+    <meta name="description" content="Open a Blend lending pool for your token that lends only what bound buyers would pay. One transaction." />
+    <meta name="theme-color" content="#0c0a09" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Open your own pool with Standby" />
+    <meta property="og:description" content="A Blend lending pool for your token that lends only what bound buyers would pay. One transaction." />
+    <meta property="og:url" content="https://barisyzici.github.io/standby/launch.html" />
+    <meta property="og:image" content="https://barisyzici.github.io/standby/share.jpg" />
+    <meta property="og:image:alt" content="Standby: a glowing ball held up by a field of pins" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" />
+    <script type="module" crossorigin src="./assets/launch-P4GCn8Eh.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/wdth-BjJXe9Q9.js">
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-Tajvzt7p.js">
+    <link rel="modulepreload" crossorigin href="./assets/client-BfRv63S9.js">
+    <link rel="modulepreload" crossorigin href="./assets/session-pI4i7qSp.js">
+    <link rel="stylesheet" crossorigin href="./assets/wdth-DFPmP9KE.css">
+  </head>
+  <body class="launch">
+    <header class="bar">
+      <a class="logo" href="./">Standby</a>
+      <span class="net">Stellar testnet, demo money</span>
+      <a class="button plain" href="./#app">Demo</a>
+      <button class="button plain" id="connect">Connect wallet</button>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Open your own pool</h1>
+        <p>People borrow dollars against your token. The pool never lends more than bound buyers would pay for it. One transaction sets up everything, and nobody can change the limits afterwards, not even you.</p>
+      </div>
+
+      <form id="plan">
+        <fieldset>
+          <legend>Your token</legend>
+          <p class="soft">On testnet we create it for you, with a thin market that gives it a price.</p>
+          <div class="fields">
+            <div><label for="name">Name</label><input id="name" maxlength="32" value="Tree bond" autocomplete="off" required /></div>
+            <div><label for="symbol">Ticker</label><input id="symbol" maxlength="12" pattern="[A-Za-z0-9]{1,12}" title="Up to 12 letters and digits" value="TREE" autocomplete="off" required /></div>
+            <div><label for="start">Price today, in dollars</label><input id="start" type="number" inputmode="decimal" min="0.01" max="100000" step="any" value="2.5" required /></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>What the pool accepts</legend>
+          <div class="fields">
+            <div><label for="target">Most tokens it may hold</label><input id="target" type="number" inputmode="decimal" min="100" max="100000000" step="any" value="50000" required /></div>
+            <div><label for="factor">Lends up to, % of their value</label><input id="factor" type="number" inputmode="numeric" min="10" max="95" step="1" value="80" required /></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>What buyers get for waiting</legend>
+          <div class="fields">
+            <div><label for="fee">Fee on locked cash, % a year</label><input id="fee" type="number" inputmode="decimal" min="0.1" max="50" step="any" value="5" required /></div>
+            <div><label for="pot">Fees you pay in now, dollars</label><input id="pot" type="number" inputmode="decimal" min="1" max="10000000" step="any" value="1000" required /></div>
+            <div><label for="lowest">Lowest price they may promise</label><input id="lowest" type="number" inputmode="decimal" min="0.0001" max="100000" step="any" value="2" required /></div>
+            <div><label for="notice">Notice before they can leave</label>
+              <select id="notice"><option value="1200">20 minutes, to try it</option><option value="86400">1 day</option><option value="604800">1 week</option></select></div>
+          </div>
+        </fieldset>
+        <div id="submit">
+          <button class="button fire" id="go">Open the pool</button>
+          <p id="wallet-note" class="wallet" role="status"></p>
+          <p id="outcome" class="outcome" role="status"></p>
+        </div>
+      </form>
+
+      <section id="done" hidden aria-labelledby="done-title" tabindex="-1">
+        <h2 id="done-title"></h2>
+        <p>It lends nothing yet, because nobody has promised to buy. Send this link to people who would want your token at a fair price:</p>
+        <div class="share"><input id="link" readonly aria-label="Link to your pool" /><button class="button plain" id="copy">Copy</button></div>
+        <a class="button fire" id="visit">Go to your pool</a>
+        <p class="soft" id="proof"></p>
+      </section>
+
+      <aside aria-live="polite">
+        <h2>What that means</h2>
+        <dl>
+          <div><dt>Buyers must lock, for a full pool</dt><dd id="m-cash">–</dd></div>
+          <div><dt>Lent for one token, at most</dt><dd id="m-loan">–</dd></div>
+          <div><dt>Fees you owe, once full</dt><dd id="m-fee">–</dd></div>
+          <div><dt>The money you pay in lasts</dt><dd id="m-pot">–</dd></div>
+        </dl>
+        <p class="soft">Buyers who promise less than today’s price make the pool lend less. Without buyers it lends nothing.</p>
+      </aside>
+
+      <section id="yours" hidden>
+        <h2>Pools you opened in this browser</h2>
+        <ul></ul>
+      </section>
+    </main>
+  </body>
+</html>

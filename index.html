@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Standby for Blend pools</title>
+    <meta name="description" content="Buyers lock cash and promise to buy a lending pool's collateral. The pool never lends against more than they will pay." />
+    <meta name="theme-color" content="#0c0a09" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Standby: buyers a lending pool can count on" />
+    <meta property="og:description" content="Buyers lock cash and promise to buy a lending pool's collateral. The pool never lends against more than they will pay. Live on Stellar testnet." />
+    <meta property="og:url" content="https://barisyzici.github.io/standby/" />
+    <meta property="og:image" content="https://barisyzici.github.io/standby/share.jpg" />
+    <meta property="og:image:alt" content="Standby: a glowing ball held up by a field of pins" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" />
+    <script type="module" crossorigin src="./assets/index-COhrMYNh.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/wdth-BjJXe9Q9.js">
+    <link rel="modulepreload" crossorigin href="./assets/testnet-16pC8-ZB.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-Tajvzt7p.js">
+    <link rel="stylesheet" crossorigin href="./assets/wdth-DFPmP9KE.css">
+  </head>
+  <body>
+    <canvas id="picture" aria-hidden="true"></canvas>
+
+    <!-- What it is -->
+    <div id="home">
+      <div class="story">
+        <div class="stage" id="stage"></div>
+        <main>
+          <section class="scene opening" data-scene="play">
+            <h1>Standby</h1>
+            <div class="lead">
+              <p>The buyer is already here. <small>Locked cash behind Blend lending pools on Stellar.</small></p>
+              <a class="button fire" href="#app">Launch app</a>
+            </div>
+          </section>
+          <section class="scene" data-scene="gone"><div class="says"><h2>A price is only real if someone will pay it</h2><p>In February 2026 the last buyer of a tokenized bond left. One small trade then moved its price from $1 to $106. A Stellar pool believed it, lent against it and <a href="https://rekt.news/yieldblox-rekt" target="_blank" rel="noreferrer">lost about $10 million</a>.</p></div></section>
+          <section class="scene" data-scene="lock"><div class="says"><h2>So we lock the buyers in</h2><p>Buyers put up cash and promise to buy a pool’s collateral at a price they choose. They earn a fee for waiting.</p></div></section>
+          <section class="scene" data-scene="price"><div class="says"><h2>The market can jump. The pool stays.</h2><p>The pool lends on what those buyers would pay on average, however high the market goes. If the market falls below that, the pool follows it down.</p></div></section>
+          <section class="scene" data-scene="leave"><div class="says"><h2>Nobody slips out unseen</h2><p>A buyer who wants to leave gives notice. They count for less each day, and must still pay until the notice ends.</p></div></section>
+          <section class="scene" data-scene="settle"><div class="says"><h2>When a loan fails, they catch it</h2><p>Their cash repays the pool in one transaction. Buyers get the collateral, and the borrower keeps what is left.</p></div></section>
+        </main>
+      </div>
+
+      <section class="duel">
+        <div class="words">
+          <h2>Now you move the market</h2>
+          <p class="ask">Someone brings 100 bonds, worth about $100, and asks each pool for all it will lend.</p>
+          <dl>
+            <div class="hot"><dt>The pool that trusts the market</dt><dd id="try-plain">$90</dd></div>
+            <div><dt>The pool that trusts Standby</dt><dd id="try-guarded">$88</dd></div>
+          </dl>
+        </div>
+        <div class="plot">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <label for="dial">Drag to set the market price</label>
+          <input id="dial" type="range" min="0" max="1000" value="250" />
+        </div>
+        <p class="proof">
+          We did this for real on Stellar testnet, to two pools running Blend’s own code with the same limits. One
+          <a id="proof-plain" target="_blank" rel="noreferrer">lent $400,000</a>, the other
+          <a id="proof-guarded" target="_blank" rel="noreferrer">refused</a>.
+        </p>
+      </section>
+
+      <section class="who">
+        <h2>Who gets what</h2>
+        <dl>
+          <div><dt>Buyers</dt><dd>A steady fee on cash set aside for something they would hold anyway. In return, they carry the risk that it falls below their price.</dd></div>
+          <div><dt>Lenders</dt><dd>Loans backed by cash someone is bound to pay, not by the last trade in an empty market.</dd></div>
+          <div><dt>Issuers and pool operators</dt><dd>A way to make a thinly traded asset usable as collateral. They pay the fee. <a href="./launch.html">Open a pool</a> with one signature.</dd></div>
+          <div><dt>Blend</dt><dd>Nothing to change. A new pool names Standby as its price source and hands it the admin key. Standby can only close the pool and open it again, so nobody can raise its limits later.</dd></div>
+        </dl>
+      </section>
+
+      <footer class="closing">
+        <h2>Try to break it</h2>
+        <a class="button fire" href="#app">Launch app</a>
+        <p>You get a test wallet with test money. Have a token of your own? <a href="./launch.html">Open a pool for it</a>.</p>
+        <div class="end">
+          <small>Runs on Stellar testnet with demo money. Not audited. Whether buyers will lock cash for the fee is still to be proven.</small>
+          <nav aria-label="Links">
+            <a id="contract-link" target="_blank" rel="noreferrer">Contract</a>
+            <a href="https://github.com/barisyzici/standby" target="_blank" rel="noreferrer">Source code</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+
+    <!-- The app -->
+    <div id="app" hidden>
+      <header class="bar app-bar">
+        <a class="logo" href="#">Standby</a>
+        <span class="net">Stellar testnet, demo money</span>
+        <a class="button plain" href="#">About</a>
+        <button class="button plain" id="connect">Connect wallet</button>
+      </header>
+      <main class="desk">
+        <section class="live" aria-labelledby="wall-title">
+          <div class="stage" id="live-stage"></div>
+          <div class="over">
+            <h1 id="wall-title">Standby pool, live</h1>
+            <p id="wall-summary" class="soft">Reading the contract…</p>
+          </div>
+          <dl class="readouts">
+            <div class="hot"><dt>The market says</dt><dd id="market-price">–</dd></div>
+            <div><dt>The pool lends on</dt><dd id="pool-price">–</dd></div>
+            <div><dt>Cash locked</dt><dd id="cash">–</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <p id="wallet-note" class="wallet" role="status"></p>
+          <div class="switch" role="tablist" aria-label="What to do">
+            <button role="tab" id="tab-attack" aria-controls="pane-attack" aria-selected="true">Attack</button>
+            <button role="tab" id="tab-loan" aria-controls="pane-loan" aria-selected="false">Fail a loan</button>
+            <button role="tab" id="tab-buy" aria-controls="pane-buy" aria-selected="false">Be a buyer</button>
+            <i aria-hidden="true"></i>
+          </div>
+
+          <div id="pane-attack" role="tabpanel" aria-labelledby="tab-attack">
+            <h2>First, fake the price</h2>
+            <p id="spike-note" class="soft" role="status">Reading the market…</p>
+            <button id="spike" class="button fire">Push the price up 100×</button>
+            <h2>Then ask for a loan</h2>
+            <p class="soft">100 bonds, worth about $100, for 1,000 dollars.</p>
+            <div class="pools">
+            <article id="plain">
+              <h3>Trusts the market</h3>
+              <p class="limit">Lends up to <b data-limit>–</b></p>
+              <button class="button plain" data-borrow>Borrow $1,000</button>
+              <p class="outcome" data-outcome role="status"></p>
+            </article>
+            <article id="guarded">
+              <h3>Trusts Standby</h3>
+              <p class="limit">Lends up to <b data-limit>–</b></p>
+              <button class="button plain" data-borrow>Borrow $1,000</button>
+              <p class="outcome" data-outcome role="status"></p>
+            </article>
+            </div>
+          </div>
+
+          <div id="pane-loan" role="tabpanel" aria-labelledby="tab-loan" hidden>
+            <h2>Let your own loan go bad</h2>
+            <p class="soft">See who pays when a borrower cannot. It takes about five minutes.</p>
+            <ol id="loan-steps">
+              <li>Borrow</li>
+              <li>Crash</li>
+              <li>Auction</li>
+              <li>Buyers pay</li>
+            </ol>
+            <p id="loan-note">Reading your loan…</p>
+            <div id="loan-wait" hidden>
+              <p><span id="loan-offer"></span><b id="loan-clock"></b></p>
+              <div class="track"><i id="loan-bar"></i></div>
+            </div>
+            <button id="loan-go" class="button fire" disabled><span id="loan-label">Borrow $250</span></button>
+            <p id="loan-outcome" class="outcome" role="status"></p>
+            <button id="replay" class="button plain">Watch a recorded one in 20 seconds</button>
+          </div>
+
+          <div id="pane-buy" role="tabpanel" aria-labelledby="tab-buy" hidden>
+            <h2>Promise to buy</h2>
+            <p class="soft" id="maker-terms"></p>
+            <form id="commit">
+              <label for="units" id="form-units">Bonds</label>
+              <input id="units" type="number" inputmode="decimal" min="6250" max="100000" step="10" value="10000" required />
+              <label for="price">Dollars each</label>
+              <input id="price" type="number" inputmode="decimal" min="0.9" max="2" step="0.01" value="0.98" required />
+              <div id="outlook">
+                <dl>
+                  <div><dt>Each year, if no loan fails</dt><dd id="gain">–</dd></div>
+                  <div><dt id="form-every">If you must buy every bond</dt><dd id="loss">–</dd></div>
+                </dl>
+                <label for="worth"><span id="form-worth">and a bond is then worth </span><b id="worth-now">$0.50</b></label>
+                <input id="worth" type="range" min="0" max="1.2" step="0.01" value="0.5" />
+                <p class="soft" id="outlook-note"></p>
+              </div>
+              <button class="button fire"><span>Lock $<span id="lock">9,800</span></span></button>
+            </form>
+            <p id="maker-outcome" class="outcome" role="status"></p>
+            <div id="mine"></div>
+          </div>
+        </section>
+
+        <section class="book" aria-labelledby="book-title">
+          <h2 id="book-title">Buyers bound to this pool</h2>
+          <p class="own"><a href="./launch.html">Open a pool for your own token</a></p>
+          <table class="buyers">
+            <thead><tr><th>Promises to pay</th><th id="book-what">Bonds they must buy</th><th><span class="unseen">Bonds</span></th></tr></thead>
+            <tbody id="buyers"></tbody>
+          </table>
+        </section>
+
+        <section class="record" aria-labelledby="run-title">
+          <h2 id="run-title">The recorded run</h2>
+          <p class="soft" id="run-note"></p>
+          <ol id="steps"></ol>
+          <p class="soft fine" id="footer"></p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
