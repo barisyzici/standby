@@ -70,6 +70,8 @@ canvas { display: block; }
 }
 .lead > * { animation: enter 0.8s 0.5s var(--ease) backwards; }
 .lead p { max-width: 17em; font-size: clamp(26px, 3vw, 48px); font-weight: 600; font-stretch: 112%; line-height: 1.1; letter-spacing: -0.02em; }
+.lead small { display: block; text-wrap: balance; margin-block-start: 12px; font-size: clamp(16px, 1.3vw, 20px); font-weight: 450; font-stretch: 100%; line-height: 1.4; letter-spacing: 0; }
+@media (max-width: 700px) and (max-height: 620px) { .lead small { display: none; } }
 .lead .button { min-height: 68px; padding-inline: 42px; font-size: 20px; }
 
 /* The duel: a live chart that the visitor drives */
